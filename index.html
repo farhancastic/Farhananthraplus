@@ -91,6 +91,23 @@
       to { transform: translateY(0); opacity: 1; }
     }
     .sheet-enter { animation: slideUp 0.2s ease-out; }
+  
+    #chartCard.chart-fullscreen {
+      position: fixed !important;
+      inset: 0 !important;
+      z-index: 90 !important;
+      border-radius: 0 !important;
+      margin: 0 !important;
+      display: flex !important;
+      flex-direction: column !important;
+      background: #0B0E14 !important;
+      border: none !important;
+    }
+    #chartCard.chart-fullscreen #chartWrap {
+      flex: 1 1 auto !important;
+      height: auto !important;
+      min-height: 0 !important;
+    }
   </style>
   <meta name="theme-color" content="#090A0F" />
   <link rel="manifest" href="manifest.json" />
@@ -156,12 +173,13 @@
           </div>
         </div>
 
-        <!-- Market Type Switch (Crypto vs Indian Stocks vs US Stocks) + Asset Selector -->
+        <!-- Strictly 4-Asset Watchlist Selector (BTC, ETH, SOL, XAUUSD) -->
         <div class="ap-card rounded-2xl p-3 space-y-2.5">
-          <div class="grid grid-cols-3 gap-1.5 text-[11px] font-bold">
-            <button data-mkt="crypto" type="button" class="mkt-tab-btn py-1.5 rounded-xl bg-[#2EF2B8] text-[#05130F]">Crypto</button>
-            <button data-mkt="india" type="button" class="mkt-tab-btn py-1.5 rounded-xl bg-[#181B29] text-[#93A0B8] border border-white/10">Indian Stocks</button>
-            <button data-mkt="us" type="button" class="mkt-tab-btn py-1.5 rounded-xl bg-[#181B29] text-[#93A0B8] border border-white/10">US Stocks</button>
+          <div class="grid grid-cols-4 gap-1.5 text-[11px] font-extrabold">
+            <button data-sym="BTC" type="button" class="sym-pill-btn py-1.5 rounded-xl bg-[#2EF2B8] text-[#05130F]">BTC</button>
+            <button data-sym="ETH" type="button" class="sym-pill-btn py-1.5 rounded-xl bg-[#181B29] text-[#93A0B8] border border-white/10">ETH</button>
+            <button data-sym="SOL" type="button" class="sym-pill-btn py-1.5 rounded-xl bg-[#181B29] text-[#93A0B8] border border-white/10">SOL</button>
+            <button data-sym="XAUUSD" type="button" class="sym-pill-btn py-1.5 rounded-xl bg-[#181B29] text-[#93A0B8] border border-white/10">XAUUSD</button>
           </div>
 
           <div class="flex items-center gap-2">
@@ -179,34 +197,45 @@
           </div>
         </div>
 
-        <!-- Live Candlestick Chart + White-Box Indicator Controls -->
-        <div class="ap-card rounded-2xl overflow-hidden">
-          <div class="px-3 py-2 border-b border-white/10 flex items-center justify-between gap-2">
+        <!-- Delta Exchange-Style Expandable Candlestick Chart -->
+        <div id="chartCard" class="ap-card rounded-2xl overflow-hidden">
+          <!-- Main Quick Timeframe Bar (Strictly 5s, 1m, 3m) + Delta Chart Toolbar -->
+          <div class="px-2.5 py-2 border-b border-white/10 bg-[#0E121B] flex items-center justify-between gap-1.5 flex-wrap">
             <div class="flex items-center gap-1">
-              <button data-tf="15m" type="button" class="tf-btn px-2 py-1 rounded-lg bg-[#2EF2B8] text-[#05130F] text-[10.5px] font-extrabold">15m</button>
-              <button data-tf="1H" type="button" class="tf-btn px-2 py-1 rounded-lg bg-[#181B29] text-[#93A0B8] text-[10.5px] font-semibold">1H</button>
-              <button data-tf="4H" type="button" class="tf-btn px-2 py-1 rounded-lg bg-[#181B29] text-[#93A0B8] text-[10.5px] font-semibold">4H</button>
-              <button data-tf="1D" type="button" class="tf-btn px-2 py-1 rounded-lg bg-[#181B29] text-[#93A0B8] text-[10.5px] font-semibold">1D</button>
+              <button data-tf="5s" type="button" class="tf-btn px-2 py-1 rounded-lg bg-[#181B29] text-[#93A0B8] text-[10.5px] font-bold">5s</button>
+              <button data-tf="1m" type="button" class="tf-btn px-2 py-1 rounded-lg bg-[#2EF2B8] text-[#05130F] text-[10.5px] font-extrabold">1m</button>
+              <button data-tf="3m" type="button" class="tf-btn px-2 py-1 rounded-lg bg-[#181B29] text-[#93A0B8] text-[10.5px] font-bold">3m</button>
+              <button id="openTfDrawerBtn" type="button" class="px-2 py-1 rounded-lg bg-[#181B29] border border-white/10 text-[#F5C26B] text-[10px] font-extrabold mono" title="All Timeframes">
+                <span id="activeTfBadge">1m</span> ▾
+              </button>
             </div>
-            <button id="aiAutoIndBtn" type="button" class="px-2.5 py-1 rounded-lg bg-[#1C2133] border border-[#2EF2B8]/40 text-[#2EF2B8] text-[10px] font-extrabold">
-              ✨ Auto-Add Indicators
-            </button>
+            <div class="flex items-center gap-1">
+              <button id="openIndModalBtn" type="button" class="px-2 py-1 rounded-lg bg-[#181B29] border border-[#2EF2B8]/35 text-[#2EF2B8] text-[10px] font-extrabold">ƒx Indicators</button>
+              <button id="openChartSettingsBtn" type="button" class="px-2 py-1 rounded-lg bg-[#181B29] border border-white/10 text-[#C3CEE2] text-[10.5px] font-bold" title="Chart Settings">⚙</button>
+              <button id="toggleChartFsBtn" type="button" class="px-2 py-1 rounded-lg bg-[#F5C26B]/15 border border-[#F5C26B]/40 text-[#F5C26B] text-[10px] font-extrabold" title="Full-Screen Chart">Full</button>
+            </div>
           </div>
 
-          <!-- Indicator Toggle Pills -->
-          <div class="px-3 py-1.5 border-b border-white/5 flex items-center gap-1.5 overflow-x-auto no-scrollbar text-[10px]">
-            <button data-ind="ema20" type="button" class="ind-btn px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/30 font-bold">EMA 20</button>
-            <button data-ind="ema50" type="button" class="ind-btn px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30 font-bold">EMA 50</button>
-            <button data-ind="bb" type="button" class="ind-btn px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-400/30 font-bold">Bollinger</button>
-            <button data-ind="vwap" type="button" class="ind-btn px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 font-bold">VWAP</button>
-            <button data-ind="sr" type="button" class="ind-btn px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-400/30 font-bold">S/R Levels</button>
+          <!-- OHLCV Status Line + Zoom/Pan Controls -->
+          <div id="chartStatusLine" class="px-2.5 py-1 border-b border-white/5 bg-[#0B0E14] flex items-center justify-between gap-2 text-[9.5px] mono">
+            <div id="ohlcReadout" class="truncate text-[#C3CEE2]">
+              <b class="text-[#F4F6FB]">BTC</b> O:-- H:-- L:-- C:--
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button id="zoomOutBtn" type="button" class="px-1.5 py-0.5 rounded bg-white/5 text-[#C3CEE2] hover:bg-white/10">−</button>
+              <button id="zoomInBtn" type="button" class="px-1.5 py-0.5 rounded bg-white/5 text-[#C3CEE2] hover:bg-white/10">+</button>
+              <button id="zoomResetBtn" type="button" class="px-1.5 py-0.5 rounded bg-white/5 text-[#F5C26B] hover:bg-white/10">⟲</button>
+              <button id="aiAutoIndBtn" type="button" class="px-1.5 py-0.5 rounded bg-[#2EF2B8]/15 text-[#2EF2B8] font-sans font-bold">Auto</button>
+            </div>
           </div>
 
-          <div id="chartWrap" class="relative h-52 bg-[#0B0D14]">
-            <canvas id="botaiCanvas" class="w-full h-full block"></canvas>
+          <!-- Interactive Chart Canvas -->
+          <div id="chartWrap" class="relative h-64 bg-[#0B0E14] select-none touch-none">
+            <canvas id="botaiCanvas" class="w-full h-full block cursor-crosshair"></canvas>
           </div>
 
-          <div class="px-3 py-1.5 bg-[#0E111B] border-t border-white/10 flex items-center justify-between text-[10px] mono text-[#C3CEE2]">
+          <!-- Bottom Bar -->
+          <div class="px-3 py-1.5 bg-[#0E121B] border-t border-white/10 flex items-center justify-between text-[10px] mono text-[#C3CEE2]">
             <span>Pattern: <b id="patternText" class="text-[#F5C26B] font-sans">--</b></span>
             <span>RSI(14): <b id="rsiText" class="text-sky-300">--</b></span>
             <span>Signal: <b id="biasText" class="text-[#2EF2B8] font-sans">--</b></span>
@@ -298,23 +327,6 @@
           </div>
         </div>
 
-        <!-- Interactive BOTAI Chart Q&A -->
-        <div class="ap-card rounded-2xl p-3 space-y-2">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-bold text-[#F4F6FB]">Ask BOTAI About This Chart</span>
-            <div class="flex gap-1">
-              <button data-q="Where is stop-loss?" type="button" class="q-chip px-2 py-0.5 rounded-full bg-[#181B29] border border-white/10 text-[10px] font-semibold text-[#C3CEE2]">SL?</button>
-              <button data-q="Explain the pattern" type="button" class="q-chip px-2 py-0.5 rounded-full bg-[#181B29] border border-white/10 text-[10px] font-semibold text-[#C3CEE2]">Pattern?</button>
-              <button data-q="Is RSI overbought?" type="button" class="q-chip px-2 py-0.5 rounded-full bg-[#181B29] border border-white/10 text-[10px] font-semibold text-[#C3CEE2]">RSI?</button>
-            </div>
-          </div>
-          <div id="chatFeed" class="max-h-36 overflow-y-auto space-y-1.5 text-xs"></div>
-          <form id="chatForm" class="flex gap-1.5">
-            <input id="chatInput" type="text" placeholder="Ask about RSI, breakout, support, target..." class="flex-1 bg-[#181B29] border border-white/10 rounded-xl px-3 py-2 text-xs text-[#F4F6FB] placeholder-[#64708A] focus:outline-none focus:border-[#2EF2B8]" />
-            <button type="submit" class="ap-cta-mint px-3.5 py-2 rounded-xl font-extrabold text-xs">Ask</button>
-          </form>
-        </div>
-
         <!-- PERFECT SIGNAL CUSTOM STRATEGY SLOT (Bottom of BOTAI) -->
         <div class="ap-card rounded-2xl p-3.5 space-y-3 border border-[#2EF2B8]/40">
           <div class="flex items-center justify-between">
@@ -388,9 +400,7 @@
                 <option value="BTCUSD">BTCUSD (Perp)</option>
                 <option value="ETHUSD">ETHUSD (Perp)</option>
                 <option value="SOLUSD">SOLUSD (Perp)</option>
-                <option value="XRPUSD">XRPUSD (Perp)</option>
-                <option value="DOGEUSD">DOGEUSD (Perp)</option>
-                <option value="BNBUSD">BNBUSD (Perp)</option>
+                <option value="XAUUSD">XAUUSD (Gold)</option>
               </select>
             </label>
             <label class="block">
@@ -512,6 +522,134 @@
     </div>
   </div>
 
+
+  <!-- Expanded Chart Timeframe Modal (Delta Exchange Full List) -->
+  <div id="tfModal" class="hidden fixed inset-0 z-[95] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="ap-card rounded-2xl max-w-sm w-full p-4 space-y-3 border border-[#F5C26B]/30">
+      <div class="flex items-center justify-between">
+        <h3 class="text-xs font-extrabold text-[#F4F6FB] uppercase tracking-wider">Chart Timeframes</h3>
+        <button id="closeTfModalBtn" type="button" class="text-xs font-bold text-[#93A0B8] px-2 py-1">✕</button>
+      </div>
+      <div class="space-y-2.5 text-[10.5px]">
+        <div>
+          <div class="text-[9.5px] font-bold text-[#93A0B8] uppercase mb-1">Seconds</div>
+          <div class="grid grid-cols-4 gap-1.5">
+            <button data-fulltf="5s" type="button" class="full-tf-btn py-1.5 rounded-lg bg-[#181B29] border border-white/10 font-bold mono">5s</button>
+            <button data-fulltf="30s" type="button" class="full-tf-btn py-1.5 rounded-lg bg-[#181B29] border border-white/10 font-bold mono">30s</button>
+          </div>
+        </div>
+        <div>
+          <div class="text-[9.5px] font-bold text-[#93A0B8] uppercase mb-1">Minutes</div>
+          <div class="grid grid-cols-5 gap-1.5">
+            <button data-fulltf="1m" type="button" class="full-tf-btn py-1.5 rounded-lg bg-[#181B29] border border-white/10 font-bold mono">1m</button>
+            <button data-fulltf="3m" type="button" class="full-tf-btn py-1.5 rounded-lg bg-[#181B29] border border-white/10 font-bold mono">3m</button>
+            <button data-fulltf="5m" type="button" class="full-tf-btn py-1.5 rounded-lg bg-[#181B29] border border-white/10 font-bold mono">5m</button>
+            <button data-fulltf="15m" type="button" class="full-tf-btn py-1.5 rounded-lg bg-[#181B29] border border-white/10 font-bold mono">15m</button>
+            <button data-fulltf="30m" type="button" class="full-tf-btn py-1.5 rounded-lg bg-[#181B29] border border-white/10 font-bold mono">30m</button>
+          </div>
+        </div>
+        <div>
+          <div class="text-[9.5px] font-bold text-[#93A0B8] uppercase mb-1">Hours</div>
+          <div class="grid grid-cols-5 gap-1.5">
+            <button data-fulltf="1h" type="button" class="full-tf-btn py-1.5 rounded-lg bg-[#181B29] border border-white/10 font-bold mono">1h</button>
+            <button data-fulltf="2h" type="button" class="full-tf-btn py-1.5 rounded-lg bg-[#181B29] border border-white/10 font-bold mono">2h</button>
+            <button data-fulltf="4h" type="button" class="full-tf-btn py-1.5 rounded-lg bg-[#181B29] border border-white/10 font-bold mono">4h</button>
+            <button data-fulltf="6h" type="button" class="full-tf-btn py-1.5 rounded-lg bg-[#181B29] border border-white/10 font-bold mono">6h</button>
+            <button data-fulltf="12h" type="button" class="full-tf-btn py-1.5 rounded-lg bg-[#181B29] border border-white/10 font-bold mono">12h</button>
+          </div>
+        </div>
+        <div>
+          <div class="text-[9.5px] font-bold text-[#93A0B8] uppercase mb-1">Days / Weeks / Months</div>
+          <div class="grid grid-cols-4 gap-1.5">
+            <button data-fulltf="1D" type="button" class="full-tf-btn py-1.5 rounded-lg bg-[#181B29] border border-white/10 font-bold mono">1D</button>
+            <button data-fulltf="3D" type="button" class="full-tf-btn py-1.5 rounded-lg bg-[#181B29] border border-white/10 font-bold mono">3D</button>
+            <button data-fulltf="1W" type="button" class="full-tf-btn py-1.5 rounded-lg bg-[#181B29] border border-white/10 font-bold mono">1W</button>
+            <button data-fulltf="1M" type="button" class="full-tf-btn py-1.5 rounded-lg bg-[#181B29] border border-white/10 font-bold mono">1M</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delta Exchange Indicators Library Modal -->
+  <div id="indModal" class="hidden fixed inset-0 z-[95] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="ap-card rounded-2xl max-w-sm w-full p-4 space-y-3 border border-[#2EF2B8]/35 max-h-[85vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 class="text-xs font-extrabold text-[#F4F6FB] uppercase tracking-wider">Technical Indicators Library</h3>
+        <button id="closeIndModalBtn" type="button" class="text-xs font-bold text-[#93A0B8] px-2 py-1">✕</button>
+      </div>
+      <div id="indLibraryList" class="space-y-1.5 text-xs">
+        <label class="flex items-center justify-between bg-[#090A0F] border border-white/10 rounded-xl px-3 py-2 cursor-pointer"><span>Moving Average (SMA 20)</span><input type="checkbox" data-indkey="sma20" class="ind-lib-chk w-4 h-4 accent-[#2EF2B8]"></label>
+        <label class="flex items-center justify-between bg-[#090A0F] border border-white/10 rounded-xl px-3 py-2 cursor-pointer"><span>EMA 20 (Fast Trend)</span><input type="checkbox" data-indkey="ema20" class="ind-lib-chk w-4 h-4 accent-[#2EF2B8]"></label>
+        <label class="flex items-center justify-between bg-[#090A0F] border border-white/10 rounded-xl px-3 py-2 cursor-pointer"><span>EMA 50 (Baseline Trend)</span><input type="checkbox" data-indkey="ema50" class="ind-lib-chk w-4 h-4 accent-[#2EF2B8]"></label>
+        <label class="flex items-center justify-between bg-[#090A0F] border border-white/10 rounded-xl px-3 py-2 cursor-pointer"><span>Bollinger Bands (20, 2)</span><input type="checkbox" data-indkey="bb" class="ind-lib-chk w-4 h-4 accent-[#2EF2B8]"></label>
+        <label class="flex items-center justify-between bg-[#090A0F] border border-white/10 rounded-xl px-3 py-2 cursor-pointer"><span>VWAP</span><input type="checkbox" data-indkey="vwap" class="ind-lib-chk w-4 h-4 accent-[#2EF2B8]"></label>
+        <label class="flex items-center justify-between bg-[#090A0F] border border-white/10 rounded-xl px-3 py-2 cursor-pointer"><span>Volume Bars</span><input type="checkbox" data-indkey="vol" class="ind-lib-chk w-4 h-4 accent-[#2EF2B8]"></label>
+        <label class="flex items-center justify-between bg-[#090A0F] border border-white/10 rounded-xl px-3 py-2 cursor-pointer"><span>RSI (14) Oscillator Pane</span><input type="checkbox" data-indkey="rsi" class="ind-lib-chk w-4 h-4 accent-[#2EF2B8]"></label>
+        <label class="flex items-center justify-between bg-[#090A0F] border border-white/10 rounded-xl px-3 py-2 cursor-pointer"><span>MACD (12, 26, 9) Pane</span><input type="checkbox" data-indkey="macd" class="ind-lib-chk w-4 h-4 accent-[#2EF2B8]"></label>
+        <label class="flex items-center justify-between bg-[#090A0F] border border-white/10 rounded-xl px-3 py-2 cursor-pointer"><span>Footprint / Order Flow Delta</span><input type="checkbox" data-indkey="footprint" class="ind-lib-chk w-4 h-4 accent-[#2EF2B8]"></label>
+        <label class="flex items-center justify-between bg-[#090A0F] border border-white/10 rounded-xl px-3 py-2 cursor-pointer"><span>Fibonacci Retracement (0 / 0.7 / 0.786 / 1)</span><input type="checkbox" data-indkey="fib" class="ind-lib-chk w-4 h-4 accent-[#2EF2B8]"></label>
+        <label class="flex items-center justify-between bg-[#090A0F] border border-white/10 rounded-xl px-3 py-2 cursor-pointer"><span>Support / Resistance Levels</span><input type="checkbox" data-indkey="sr" class="ind-lib-chk w-4 h-4 accent-[#2EF2B8]"></label>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delta Exchange Chart Settings Modal -->
+  <div id="chartSettingsModal" class="hidden fixed inset-0 z-[95] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="ap-card rounded-2xl max-w-sm w-full p-4 space-y-3 border border-[#F5C26B]/35 max-h-[85vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 class="text-xs font-extrabold text-[#F4F6FB] uppercase tracking-wider">Chart Settings (Delta Parity)</h3>
+        <button id="closeSettingsModalBtn" type="button" class="text-xs font-bold text-[#93A0B8] px-2 py-1">✕</button>
+      </div>
+      <div class="space-y-3 text-xs">
+        <div class="space-y-1.5">
+          <div class="text-[10px] font-extrabold text-[#F5C26B] uppercase">Symbol &amp; Candles</div>
+          <div class="grid grid-cols-2 gap-2">
+            <label class="flex items-center justify-between bg-[#090A0F] border border-white/10 rounded-xl px-2.5 py-1.5"><span>Bull Color</span><input id="cfgUpColor" type="color" value="#0ECB81" class="w-6 h-6 bg-transparent border-0"></label>
+            <label class="flex items-center justify-between bg-[#090A0F] border border-white/10 rounded-xl px-2.5 py-1.5"><span>Bear Color</span><input id="cfgDnColor" type="color" value="#F6465D" class="w-6 h-6 bg-transparent border-0"></label>
+          </div>
+          <label class="flex items-center justify-between bg-[#090A0F] border border-white/10 rounded-xl px-3 py-2"><span>Last Price Line</span><input id="cfgLastLine" type="checkbox" checked class="w-4 h-4 accent-[#2EF2B8]"></label>
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="text-[10px] font-extrabold text-[#F5C26B] uppercase">Status Line &amp; Scales</div>
+          <label class="flex items-center justify-between bg-[#090A0F] border border-white/10 rounded-xl px-3 py-2"><span>Show OHLCV Status Line</span><input id="cfgStatusLine" type="checkbox" checked class="w-4 h-4 accent-[#2EF2B8]"></label>
+          <label class="flex items-center justify-between bg-[#090A0F] border border-white/10 rounded-xl px-3 py-2"><span>Price Scale &amp; High/Low Tags</span><input id="cfgScales" type="checkbox" checked class="w-4 h-4 accent-[#2EF2B8]"></label>
+          <label class="flex items-center justify-between bg-[#090A0F] border border-white/10 rounded-xl px-3 py-2"><span>Bar Close Countdown</span><input id="cfgCountdown" type="checkbox" checked class="w-4 h-4 accent-[#2EF2B8]"></label>
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="text-[10px] font-extrabold text-[#F5C26B] uppercase">Canvas &amp; Appearance</div>
+          <label class="flex items-center justify-between bg-[#090A0F] border border-white/10 rounded-xl px-3 py-2"><span>Show Grid Lines</span><input id="cfgGrid" type="checkbox" checked class="w-4 h-4 accent-[#2EF2B8]"></label>
+          <label class="flex items-center justify-between bg-[#090A0F] border border-white/10 rounded-xl px-3 py-2"><span>Interactive Crosshair</span><input id="cfgCrosshair" type="checkbox" checked class="w-4 h-4 accent-[#2EF2B8]"></label>
+          <label class="block bg-[#090A0F] border border-white/10 rounded-xl px-3 py-2">
+            <span class="block text-[10px] text-[#93A0B8] mb-1">Canvas Background</span>
+            <select id="cfgBg" class="w-full bg-[#181B29] rounded-lg px-2 py-1 text-xs font-bold text-[#F4F6FB]">
+              <option value="#0B0E14">Delta Dark (#0B0E14)</option>
+              <option value="#090A0F">Volcanic Obsidian (#090A0F)</option>
+              <option value="#101522">Deep Slate (#101522)</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="text-[10px] font-extrabold text-[#F5C26B] uppercase">Trading Lines (Positions / Orders / SL / TP)</div>
+          <label class="flex items-center justify-between bg-[#090A0F] border border-white/10 rounded-xl px-3 py-2"><span>Show Position, Entry, SL &amp; TP Lines</span><input id="cfgTradingLines" type="checkbox" checked class="w-4 h-4 accent-[#2EF2B8]"></label>
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="text-[10px] font-extrabold text-[#F5C26B] uppercase">Timezone</div>
+          <select id="cfgTimezone" class="w-full bg-[#090A0F] border border-white/10 rounded-xl px-3 py-2 text-xs font-bold text-[#F4F6FB]">
+            <option value="IST">IST (UTC+5:30 • Kolkata)</option>
+            <option value="UTC">UTC (UTC+0:00)</option>
+            <option value="EST">EST (UTC-5:00 • New York)</option>
+            <option value="SGT">SGT (UTC+8:00 • Singapore)</option>
+          </select>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script>
     (() => {
       const INR_RATE = 99.30;
@@ -519,35 +657,13 @@
 
       const ASSETS = {
         crypto: [
-          { sym: 'BTC', name: 'Bitcoin', price: 46770.29, chg: 1.31, unit: 'INR', seed: 101 },
-          { sym: 'ETH', name: 'Ethereum', price: 1544.53, chg: 0.11, unit: 'INR', seed: 202 },
-          { sym: 'SOL', name: 'Solana', price: 60.03, chg: 1.58, unit: 'INR', seed: 303 },
-          { sym: 'XRP', name: 'Ripple', price: 0.7859, chg: 2.96, unit: 'INR', seed: 404 },
-          { sym: 'BNB', name: 'BNB', price: 452.50, chg: 1.07, unit: 'INR', seed: 505 },
-          { sym: 'DOGE', name: 'Dogecoin', price: 0.04957, chg: 0.19, unit: 'INR', seed: 606 },
-          { sym: 'ZEC', name: 'Zcash', price: 662.80, chg: 2.88, unit: 'INR', seed: 707 },
-          { sym: 'ADA', name: 'Cardano', price: 0.42, chg: 1.84, unit: 'INR', seed: 808 },
-          { sym: 'AVAX', name: 'Avalanche', price: 24.10, chg: -0.92, unit: 'INR', seed: 909 },
-          { sym: 'SUI', name: 'Sui', price: 1.88, chg: 3.45, unit: 'INR', seed: 1010 }
+          { sym: 'BTC', name: 'Bitcoin', price: 94250.00, chg: 1.31, unit: 'USD', seed: 101 },
+          { sym: 'ETH', name: 'Ethereum', price: 3385.50, chg: 0.64, unit: 'USD', seed: 202 },
+          { sym: 'SOL', name: 'Solana', price: 202.40, chg: 1.58, unit: 'USD', seed: 303 },
+          { sym: 'XAUUSD', name: 'Gold (Spot)', price: 2645.40, chg: 0.62, unit: 'USD', seed: 404 }
         ],
-        india: [
-          { sym: 'NIFTY50', name: 'NIFTY 50 Index', price: 24480.50, chg: 0.64, unit: 'INR_DIRECT', seed: 2101 },
-          { sym: 'BANKNIFTY', name: 'Bank NIFTY', price: 52190.00, chg: 0.88, unit: 'INR_DIRECT', seed: 2202 },
-          { sym: 'RELIANCE', name: 'Reliance Industries', price: 1298.40, chg: 1.12, unit: 'INR_DIRECT', seed: 2303 },
-          { sym: 'TCS', name: 'Tata Consultancy', price: 4162.80, chg: 0.54, unit: 'INR_DIRECT', seed: 2404 },
-          { sym: 'HDFCBANK', name: 'HDFC Bank', price: 1786.25, chg: 0.91, unit: 'INR_DIRECT', seed: 2505 },
-          { sym: 'INFY', name: 'Infosys', price: 1924.10, chg: -0.38, unit: 'INR_DIRECT', seed: 2606 },
-          { sym: 'SBIN', name: 'State Bank of India', price: 842.60, chg: 1.45, unit: 'INR_DIRECT', seed: 2707 },
-          { sym: 'TATAMOTORS', name: 'Tata Motors', price: 788.90, chg: 1.72, unit: 'INR_DIRECT', seed: 2808 }
-        ],
-        us: [
-          { sym: 'NVDA', name: 'NVIDIA (Global Futures)', price: 142.80, chg: 2.42, unit: 'USD', seed: 3101 },
-          { sym: 'AMZN', name: 'Amazon (Global Futures)', price: 273.41, chg: -0.09, unit: 'USD', seed: 3202 },
-          { sym: 'AAPL', name: 'Apple (Global Futures)', price: 254.20, chg: 0.78, unit: 'USD', seed: 3303 },
-          { sym: 'TSLA', name: 'Tesla (Global Futures)', price: 428.60, chg: 3.15, unit: 'USD', seed: 3404 },
-          { sym: 'META', name: 'Meta Platforms', price: 618.40, chg: 1.24, unit: 'USD', seed: 3505 },
-          { sym: 'GOOGL', name: 'Alphabet', price: 196.10, chg: 0.95, unit: 'USD', seed: 3606 }
-        ]
+        india: [],
+        us: []
       };
 
       const CONNECTORS = [
@@ -567,8 +683,8 @@
       ];
 
       const SLOT_CONFIG = {
-        '1m-5m': { label: 'Quick Scalp', tf: '15m', hold: '1–5 mins', slMult: 0.8, tp1Mult: 1.4, tp2Mult: 2.2 },
-        '15m': { label: 'Fast Slot', tf: '15m', hold: '15–45 mins', slMult: 1.1, tp1Mult: 1.9, tp2Mult: 3.0 },
+        '1m-5m': { label: 'Quick Scalp', tf: '1m', hold: '1–5 mins', slMult: 0.8, tp1Mult: 1.4, tp2Mult: 2.2 },
+        '15m': { label: 'Fast Slot', tf: '1m', hold: '15–45 mins', slMult: 1.1, tp1Mult: 1.9, tp2Mult: 3.0 },
         '1H': { label: 'Intraday', tf: '1H', hold: '1–4 hours', slMult: 1.4, tp1Mult: 2.4, tp2Mult: 3.8 },
         '4H': { label: 'Swing Slot', tf: '4H', hold: '4–16 hours', slMult: 1.8, tp1Mult: 3.2, tp2Mult: 5.0 },
         '1D': { label: 'Daily Trend', tf: '1D', hold: '1–5 days', slMult: 2.3, tp1Mult: 4.0, tp2Mult: 6.5 },
@@ -579,9 +695,11 @@
         activeTab: 'botai',
         mkt: 'crypto',
         sym: 'BTC',
-        tf: '15m',
+        tf: '1m',
         slot: '1m-5m',
-        ind: { ema20: true, ema50: true, bb: false, vwap: true, sr: true },
+        ind: { sma20: false, ema20: true, ema50: true, bb: false, vwap: true, vol: true, rsi: false, macd: false, footprint: false, fib: false, sr: true },
+        chartCfg: { upColor: '#0ECB81', dnColor: '#F6465D', lastLine: true, statusLine: true, scales: true, countdown: true, grid: true, crosshair: true, bg: '#0B0E14', tradingLines: true, tz: 'IST' },
+        chartView: { visible: 44, offset: 0, hoverIdx: -1, hoverY: -1, dragging: false, dragStartX: 0, dragStartOffset: 0 },
         agents: [
           { id: 'ag1', name: 'Trend Pulse', style: 'EMA + VWAP Trend' },
           { id: 'ag2', name: 'Breakout Pro', style: 'Pattern + Volume' },
@@ -763,17 +881,29 @@
       function getCandles(asset, tf) {
         const key = `${asset.sym}_${tf}`;
         if (state.candlesByKey[key]) return state.candlesByKey[key];
-        const rng = mulberry32(asset.seed + tf.length * 37);
+        const tfMap = {
+          '5s': [5, 0.0009], '30s': [30, 0.0018],
+          '1m': [60, 0.0028], '3m': [180, 0.0042], '5m': [300, 0.0055], '15m': [900, 0.008], '30m': [1800, 0.010],
+          '1h': [3600, 0.013], '2h': [7200, 0.016], '4h': [14400, 0.020], '6h': [21600, 0.023], '12h': [43200, 0.027],
+          '1D': [86400, 0.032], '3D': [259200, 0.042], '1W': [604800, 0.055], '1M': [2592000, 0.075]
+        };
+        const [stepSec, vol] = tfMap[tf] || [60, 0.004];
+        const seedOffset = tf.split('').reduce((acc, ch) => acc * 31 + ch.charCodeAt(0), 7);
+        const rng = mulberry32(asset.seed + seedOffset);
         const arr = [];
-        let p = asset.price * (0.94 + rng() * 0.08);
-        const vol = tf === '15m' ? 0.008 : tf === '1H' ? 0.013 : tf === '4H' ? 0.02 : 0.028;
-        for (let i = 0; i < 40; i++) {
+        const nowSec = Math.floor(Date.now() / 1000);
+        let p = asset.price * (0.96 + rng() * 0.06);
+        for (let i = 0; i < 90; i++) {
           const o = p;
-          const delta = (rng() - 0.475) * vol * o;
-          const c = i === 39 ? asset.price : Math.max(o * 0.85, o + delta);
-          const h = Math.max(o, c) * (1 + rng() * vol * 0.45);
-          const l = Math.min(o, c) * (1 - rng() * vol * 0.45);
-          arr.push({ o, h, l, c });
+          const delta = (rng() - 0.48) * vol * asset.price;
+          const c = Math.max(asset.price * 0.65, o + delta);
+          const wick = rng() * vol * 0.65 * asset.price;
+          const h = Math.max(o, c) + wick;
+          const l = Math.min(o, c) - rng() * vol * 0.65 * asset.price;
+          const v = Math.round(60 + rng() * 240);
+          const buyVol = Math.round(v * (c >= o ? 0.56 + rng() * 0.25 : 0.22 + rng() * 0.25));
+          const sellVol = Math.max(5, v - buyVol);
+          arr.push({ o, h, l, c, v, buyVol, sellVol, deltaVol: buyVol - sellVol, t: nowSec - (90 - i) * stepSec });
           p = c;
         }
         state.candlesByKey[key] = arr;
@@ -810,109 +940,343 @@
         return { asset, candles, price: last, ema20, ema50, rsi, atr, dir, conf, pattern };
       }
 
+      function calcEMA(vals, period) {
+        const k = 2 / (period + 1);
+        const out = [];
+        let prev = vals[0];
+        for (let i = 0; i < vals.length; i++) {
+          prev = i === 0 ? vals[0] : vals[i] * k + prev * (1 - k);
+          out.push(prev);
+        }
+        return out;
+      }
+
+      function calcSMA(vals, period) {
+        return vals.map((_, i) => {
+          const s = Math.max(0, i - period + 1);
+          let sum = 0;
+          for (let j = s; j <= i; j++) sum += vals[j];
+          return sum / (i - s + 1);
+        });
+      }
+
+      function fmtTzTime(sec, tz, tf) {
+        const offsets = { IST: 330, UTC: 0, EST: -300, SGT: 480 };
+        const d = new Date((sec + (offsets[tz] || 0) * 60) * 1000);
+        const hh = String(d.getUTCHours()).padStart(2, '0');
+        const mm = String(d.getUTCMinutes()).padStart(2, '0');
+        const ss = String(d.getUTCSeconds()).padStart(2, '0');
+        const mon = String(d.getUTCMonth() + 1).padStart(2, '0');
+        const day = String(d.getUTCDate()).padStart(2, '0');
+        if (tf === '5s' || tf === '30s') return `${hh}:${mm}:${ss}`;
+        if (['1D', '3D', '1W', '1M'].includes(tf)) return `${day}/${mon}`;
+        return `${hh}:${mm}`;
+      }
+
       function drawChart(a) {
         const canvas = document.getElementById('botaiCanvas');
         const wrap = document.getElementById('chartWrap');
         if (!canvas || !wrap) return;
+        const cfg = state.chartCfg;
+        const view = state.chartView;
         const w = Math.max(260, wrap.clientWidth || 360);
-        const h = wrap.clientHeight || 208;
-        const dpr = window.devicePixelRatio || 1;
+        const h = Math.max(210, wrap.clientHeight || 256);
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
         canvas.width = w * dpr;
         canvas.height = h * dpr;
         const ctx = canvas.getContext('2d');
-        ctx.scale(dpr, dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-        ctx.fillStyle = '#0B0D14';
+        ctx.fillStyle = cfg.bg || '#0B0E14';
         ctx.fillRect(0, 0, w, h);
 
-        const padL = 8, padR = 56, padT = 14, padB = 18;
-        const plotW = w - padL - padR;
-        const plotH = h - padT - padB;
-        let hi = -Infinity, lo = Infinity;
-        a.candles.forEach((d) => { if (d.h > hi) hi = d.h; if (d.l < lo) lo = d.l; });
-        const pad = (hi - lo) * 0.12 || a.price * 0.01;
-        hi += pad; lo -= pad;
-        const yOf = (v) => padT + ((hi - v) / Math.max(1e-9, hi - lo)) * plotH;
+        const all = a.candles;
+        const visCount = Math.max(16, Math.min(all.length, view.visible));
+        const maxOffset = Math.max(0, all.length - visCount);
+        view.offset = Math.max(0, Math.min(maxOffset, view.offset));
+        const endIdx = all.length - view.offset;
+        const startIdx = Math.max(0, endIdx - visCount);
+        const slice = all.slice(startIdx, endIdx);
+        if (!slice.length) return;
 
-        ctx.strokeStyle = 'rgba(255,255,255,0.06)';
-        ctx.lineWidth = 1;
-        for (let i = 0; i <= 3; i++) {
-          const y = padT + (plotH / 3) * i;
-          ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
-          const val = hi - ((hi - lo) / 3) * i;
-          ctx.fillStyle = '#64708A';
-          ctx.font = '10px JetBrains Mono, monospace';
-          ctx.fillText(val > 100 ? val.toFixed(0) : val.toFixed(2), w - padR + 4, y + 3);
+        const hasRsi = !!state.ind.rsi;
+        const hasMacd = !!state.ind.macd;
+        const subPaneH = 44;
+        const totalSubH = (hasRsi ? subPaneH : 0) + (hasMacd ? subPaneH : 0);
+
+        const padL = 8, padR = cfg.scales ? 62 : 10, padT = 14, padB = 20;
+        const plotW = w - padL - padR;
+        const mainH = Math.max(100, h - padT - padB - totalSubH);
+
+        let hi = -Infinity, lo = Infinity, maxV = 1;
+        slice.forEach((d) => {
+          if (d.h > hi) hi = d.h;
+          if (d.l < lo) lo = d.l;
+          if (d.v > maxV) maxV = d.v;
+        });
+        const span = Math.max(1e-6, hi - lo);
+        hi += span * 0.08;
+        lo -= span * 0.08;
+        const toY = (v) => padT + ((hi - v) / (hi - lo)) * mainH;
+        const stepX = plotW / slice.length;
+
+        // Grid
+        if (cfg.grid) {
+          ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+          ctx.lineWidth = 1;
+          for (let i = 0; i <= 4; i++) {
+            const y = padT + (mainH / 4) * i;
+            ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke();
+            if (cfg.scales) {
+              const pv = hi - ((hi - lo) * i) / 4;
+              ctx.fillStyle = '#7E8BA3';
+              ctx.font = '600 9px "JetBrains Mono", monospace';
+              ctx.textAlign = 'left';
+              ctx.fillText(pv >= 100 ? pv.toFixed(1) : pv.toFixed(3), padL + plotW + 5, y + 3);
+            }
+          }
+          for (let i = 0; i < slice.length; i += Math.max(4, Math.floor(slice.length / 5))) {
+            const x = padL + i * stepX + stepX / 2;
+            ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, h - padB); ctx.stroke();
+            ctx.fillStyle = '#7E8BA3';
+            ctx.font = '600 8.5px "JetBrains Mono", monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText(fmtTzTime(slice[i].t, cfg.tz, state.tf), x, h - 6);
+          }
         }
 
-        const step = plotW / a.candles.length;
-        const cw = Math.max(3, step * 0.6);
-        a.candles.forEach((d, idx) => {
-          const x = padL + idx * step + step / 2;
+        const allCloses = all.map((x) => x.c);
+        const sma20All = calcSMA(allCloses, 20);
+        const ema20All = calcEMA(allCloses, 20);
+        const ema50All = calcEMA(allCloses, 50);
+
+        // Volume Histogram
+        if (state.ind.vol) {
+          slice.forEach((d, i) => {
+            const vh = (d.v / maxV) * (mainH * 0.18);
+            const x = padL + i * stepX + stepX * 0.18;
+            ctx.fillStyle = d.c >= d.o ? 'rgba(14,203,129,0.22)' : 'rgba(246,70,93,0.22)';
+            ctx.fillRect(x, padT + mainH - vh, Math.max(2, stepX * 0.64), vh);
+          });
+        }
+
+        // Bollinger Bands
+        if (state.ind.bb) {
+          const upper = [], lower = [];
+          for (let idx = startIdx; idx < endIdx; idx++) {
+            const s = Math.max(0, idx - 19);
+            const sub = allCloses.slice(s, idx + 1);
+            const mean = sub.reduce((acc, v) => acc + v, 0) / sub.length;
+            const sd = Math.sqrt(sub.reduce((acc, v) => acc + (v - mean) ** 2, 0) / sub.length);
+            upper.push(mean + 2 * sd);
+            lower.push(mean - 2 * sd);
+          }
+          ctx.fillStyle = 'rgba(168,85,247,0.08)';
+          ctx.beginPath();
+          upper.forEach((v, i) => {
+            const x = padL + i * stepX + stepX / 2;
+            if (i === 0) ctx.moveTo(x, toY(v)); else ctx.lineTo(x, toY(v));
+          });
+          for (let i = lower.length - 1; i >= 0; i--) {
+            const x = padL + i * stepX + stepX / 2;
+            ctx.lineTo(x, toY(lower[i]));
+          }
+          ctx.closePath(); ctx.fill();
+          [upper, lower].forEach((arr) => {
+            ctx.strokeStyle = 'rgba(192,132,252,0.75)';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            arr.forEach((v, i) => {
+              const x = padL + i * stepX + stepX / 2;
+              if (i === 0) ctx.moveTo(x, toY(v)); else ctx.lineTo(x, toY(v));
+            });
+            ctx.stroke();
+          });
+        }
+
+        // Fibonacci Retracement (0 / 0.7 / 0.786 / 1)
+        if (state.ind.fib) {
+          const sHi = Math.max(...slice.map((d) => d.h));
+          const sLo = Math.min(...slice.map((d) => d.l));
+          const rng = sHi - sLo;
+          const f0 = sHi, f70 = sHi - 0.7 * rng, f786 = sHi - 0.786 * rng, f1 = sLo;
+          ctx.fillStyle = 'rgba(245,194,107,0.12)';
+          ctx.fillRect(padL, toY(f70), plotW, Math.abs(toY(f786) - toY(f70)));
+          [[f0, '0', '#2EF2B8'], [f70, '0.70', '#F5C26B'], [f786, '0.786', '#F5C26B'], [f1, '1', '#FF5C77']].forEach(([val, lbl, col]) => {
+            const y = toY(val);
+            ctx.save(); ctx.strokeStyle = col; ctx.setLineDash([4, 3]); ctx.lineWidth = 1;
+            ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke(); ctx.restore();
+            ctx.fillStyle = col; ctx.font = '700 8.5px "JetBrains Mono", monospace'; ctx.textAlign = 'left';
+            ctx.fillText('Fib ' + lbl, padL + 4, y - 2);
+          });
+        }
+
+        // S/R Levels
+        if (state.ind.sr) {
+          const sHi = Math.max(...slice.map((d) => d.h));
+          const sLo = Math.min(...slice.map((d) => d.l));
+          [[sHi, '#F6465D', 'RES'], [sLo, '#0ECB81', 'SUP']].forEach(([val, col, tag]) => {
+            const y = toY(val);
+            ctx.save(); ctx.strokeStyle = col; ctx.setLineDash([3, 3]); ctx.lineWidth = 1;
+            ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke(); ctx.restore();
+            if (cfg.scales) {
+              ctx.fillStyle = col; ctx.font = '700 8px "JetBrains Mono", monospace';
+              ctx.fillText(tag, padL + 4, y + (tag === 'RES' ? 9 : -3));
+            }
+          });
+        }
+
+        // Japanese Candlesticks
+        const cw = Math.max(3, stepX * 0.62);
+        slice.forEach((d, i) => {
+          const x = padL + i * stepX + stepX / 2;
           const up = d.c >= d.o;
-          ctx.strokeStyle = up ? '#2EF2B8' : '#FF5C77';
-          ctx.fillStyle = up ? '#2EF2B8' : '#FF5C77';
-          ctx.beginPath(); ctx.moveTo(x, yOf(d.h)); ctx.lineTo(x, yOf(d.l)); ctx.stroke();
-          const top = yOf(Math.max(d.o, d.c));
-          const bot = yOf(Math.min(d.o, d.c));
+          const col = up ? cfg.upColor : cfg.dnColor;
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.moveTo(x, toY(d.h)); ctx.lineTo(x, toY(d.l)); ctx.stroke();
+          const top = toY(Math.max(d.o, d.c));
+          const bot = toY(Math.min(d.o, d.c));
+          ctx.fillStyle = col;
           ctx.fillRect(x - cw / 2, top, cw, Math.max(1.5, bot - top));
+
+          // Footprint / Order Flow overlay
+          if (state.ind.footprint && stepX >= 10) {
+            ctx.font = '700 7.5px "JetBrains Mono", monospace';
+            ctx.textAlign = 'center';
+            ctx.fillStyle = d.deltaVol >= 0 ? '#2EF2B8' : '#FF5C77';
+            ctx.fillText((d.deltaVol >= 0 ? '+' : '') + d.deltaVol, x, toY(d.l) + 9);
+          }
         });
 
-        const drawLine = (vals, color, dash = []) => {
-          ctx.save();
-          ctx.strokeStyle = color;
-          ctx.lineWidth = 1.5;
-          ctx.setLineDash(dash);
-          ctx.beginPath();
-          vals.forEach((v, i) => {
-            const x = padL + i * step + step / 2;
-            const y = yOf(v);
-            if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        // Overlay Lines (SMA 20, EMA 20, EMA 50, VWAP)
+        function drawLine(arr, col, width = 1.4) {
+          ctx.strokeStyle = col; ctx.lineWidth = width; ctx.beginPath();
+          arr.forEach((v, i) => {
+            const x = padL + i * stepX + stepX / 2;
+            if (i === 0) ctx.moveTo(x, toY(v)); else ctx.lineTo(x, toY(v));
           });
           ctx.stroke();
-          ctx.restore();
-        };
-
-        const closes = a.candles.map((d) => d.c);
-        if (state.ind.ema20) {
-          const e20 = closes.map((_, i) => closes.slice(Math.max(0, i - 6), i + 1).reduce((s, v) => s + v, 0) / Math.min(i + 1, 7));
-          drawLine(e20, '#38BDF8');
         }
-        if (state.ind.ema50) {
-          const e50 = closes.map((_, i) => closes.slice(Math.max(0, i - 14), i + 1).reduce((s, v) => s + v, 0) / Math.min(i + 1, 15));
-          drawLine(e50, '#F5C26B');
-        }
+        if (state.ind.sma20) drawLine(sma20All.slice(startIdx, endIdx), '#E2E8F0', 1.3);
+        if (state.ind.ema20) drawLine(ema20All.slice(startIdx, endIdx), '#38BDF8', 1.5);
+        if (state.ind.ema50) drawLine(ema50All.slice(startIdx, endIdx), '#F5C26B', 1.5);
         if (state.ind.vwap) {
-          const vw = closes.map((_, i) => closes.slice(0, i + 1).reduce((s, v) => s + v, 0) / (i + 1));
-          drawLine(vw, '#2EF2B8', [4, 3]);
+          let pv = 0, vv = 0;
+          const vw = slice.map((d) => { pv += ((d.h + d.l + d.c) / 3) * d.v; vv += d.v; return pv / Math.max(1, vv); });
+          drawLine(vw, '#2EF2B8', 1.3);
         }
-        if (state.ind.bb) {
-          const upper = closes.map((v) => v + a.atr * 1.15);
-          const lower = closes.map((v) => v - a.atr * 1.15);
-          drawLine(upper, 'rgba(192,132,252,0.75)', [3, 3]);
-          drawLine(lower, 'rgba(192,132,252,0.75)', [3, 3]);
-        }
-        if (state.ind.sr) {
-          const resY = yOf(hi - pad * 0.6);
-          const supY = yOf(lo + pad * 0.6);
-          ctx.save();
-          ctx.setLineDash([5, 4]);
-          ctx.strokeStyle = 'rgba(255,92,119,0.6)';
-          ctx.beginPath(); ctx.moveTo(padL, resY); ctx.lineTo(w - padR, resY); ctx.stroke();
-          ctx.strokeStyle = 'rgba(46,242,184,0.6)';
-          ctx.beginPath(); ctx.moveTo(padL, supY); ctx.lineTo(w - padR, supY); ctx.stroke();
-          ctx.restore();
-        }
-      }
 
-      function launchConnector(connId) {
-        const conn = CONNECTORS.find((c) => c.id === connId);
-        if (!conn) return;
-        const url = conn.buildUrl(state.sym, (state.customRefs[conn.id] || '').trim());
-        playFx('tap');
-        addXp(10);
-        window.open(url, '_blank', 'noopener,noreferrer');
-        showToast(`Opening ${conn.name} externally for ${state.sym} ↗`, 'blue');
+        // Trading Lines (Open Position, SL, TP)
+        const lastC = slice[slice.length - 1];
+        if (cfg.tradingLines) {
+          const entry = lastC.c;
+          const isLong = a.dir !== 'Bearish';
+          const sl = isLong ? entry - a.atr * 1.1 : entry + a.atr * 1.1;
+          const tp = isLong ? entry + a.atr * 2.2 : entry - a.atr * 2.2;
+          [[tp, '#0ECB81', 'TP'], [entry, '#F5C26B', 'POS'], [sl, '#F6465D', 'SL']].forEach(([val, col, tag]) => {
+            if (val < lo || val > hi) return;
+            const y = toY(val);
+            ctx.save(); ctx.strokeStyle = col; ctx.setLineDash([5, 3]); ctx.lineWidth = 1;
+            ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke(); ctx.restore();
+            ctx.fillStyle = col;
+            ctx.fillRect(padL + plotW - 28, y - 7, 26, 13);
+            ctx.fillStyle = '#090A0F'; ctx.font = '800 8px "JetBrains Mono", monospace'; ctx.textAlign = 'center';
+            ctx.fillText(tag, padL + plotW - 15, y + 2.5);
+          });
+        }
+
+        // Last Price Line + Countdown
+        if (cfg.lastLine) {
+          const ly = toY(lastC.c);
+          const lCol = lastC.c >= lastC.o ? cfg.upColor : cfg.dnColor;
+          ctx.save(); ctx.strokeStyle = lCol; ctx.setLineDash([2, 2]); ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(padL, ly); ctx.lineTo(padL + plotW, ly); ctx.stroke(); ctx.restore();
+          if (cfg.scales) {
+            ctx.fillStyle = lCol;
+            ctx.fillRect(padL + plotW + 2, ly - 8, 56, cfg.countdown ? 22 : 14);
+            ctx.fillStyle = '#090A0F'; ctx.font = '800 8.5px "JetBrains Mono", monospace'; ctx.textAlign = 'left';
+            ctx.fillText(lastC.c >= 100 ? lastC.c.toFixed(1) : lastC.c.toFixed(3), padL + plotW + 5, ly + 2);
+            if (cfg.countdown) {
+              const rem = 60 - (Math.floor(Date.now() / 1000) % 60);
+              ctx.font = '700 7.5px "JetBrains Mono", monospace';
+              ctx.fillText('00:' + String(rem).padStart(2, '0'), padL + plotW + 5, ly + 11);
+            }
+          }
+        }
+
+        // Lower Sub-Panes (RSI 14 & MACD)
+        let curSubY = padT + mainH + 4;
+        if (hasRsi) {
+          ctx.strokeStyle = 'rgba(255,255,255,0.12)'; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(padL, curSubY); ctx.lineTo(padL + plotW, curSubY); ctx.stroke();
+          const rsiVals = slice.map((_, idx) => {
+            const gi = startIdx + idx;
+            let g = 0, ls = 0;
+            for (let k = Math.max(1, gi - 13); k <= gi; k++) {
+              const diff = all[k].c - all[k - 1].c;
+              if (diff >= 0) g += diff; else ls -= diff;
+            }
+            return 100 - 100 / (1 + g / Math.max(1e-6, ls));
+          });
+          const rToY = (r) => curSubY + 6 + ((100 - r) / 100) * (subPaneH - 12);
+          ctx.strokeStyle = 'rgba(56,189,248,0.85)'; ctx.lineWidth = 1.3; ctx.beginPath();
+          rsiVals.forEach((rv, i) => {
+            const x = padL + i * stepX + stepX / 2;
+            if (i === 0) ctx.moveTo(x, rToY(rv)); else ctx.lineTo(x, rToY(rv));
+          });
+          ctx.stroke();
+          ctx.fillStyle = '#38BDF8'; ctx.font = '700 8px "JetBrains Mono", monospace'; ctx.textAlign = 'left';
+          ctx.fillText('RSI(14) ' + rsiVals[rsiVals.length - 1].toFixed(1), padL + 4, curSubY + 11);
+          curSubY += subPaneH;
+        }
+
+        if (hasMacd) {
+          ctx.strokeStyle = 'rgba(255,255,255,0.12)'; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(padL, curSubY); ctx.lineTo(padL + plotW, curSubY); ctx.stroke();
+          const e12 = calcEMA(allCloses, 12), e26 = calcEMA(allCloses, 26);
+          const macdAll = e12.map((v, i) => v - e26[i]);
+          const sigAll = calcEMA(macdAll, 9);
+          const mSlice = macdAll.slice(startIdx, endIdx);
+          const sSlice = sigAll.slice(startIdx, endIdx);
+          const maxM = Math.max(1e-6, ...mSlice.map(Math.abs), ...sSlice.map(Math.abs));
+          const midY = curSubY + subPaneH / 2;
+          mSlice.forEach((mv, i) => {
+            const hist = mv - sSlice[i];
+            const bh = (hist / maxM) * (subPaneH * 0.38);
+            const x = padL + i * stepX + stepX * 0.25;
+            ctx.fillStyle = hist >= 0 ? 'rgba(14,203,129,0.55)' : 'rgba(246,70,93,0.55)';
+            ctx.fillRect(x, hist >= 0 ? midY - bh : midY, Math.max(2, stepX * 0.5), Math.abs(bh));
+          });
+          ctx.fillStyle = '#F5C26B'; ctx.font = '700 8px "JetBrains Mono", monospace'; ctx.textAlign = 'left';
+          ctx.fillText('MACD(12,26,9)', padL + 4, curSubY + 11);
+        }
+
+        // Interactive Crosshair + Status Line Update
+        const activeBar = (view.hoverIdx >= 0 && view.hoverIdx < slice.length) ? slice[view.hoverIdx] : lastC;
+        const statusBar = document.getElementById('chartStatusLine');
+        if (statusBar) statusBar.style.display = cfg.statusLine ? 'flex' : 'none';
+        const ohlcEl = document.getElementById('ohlcReadout');
+        if (ohlcEl && activeBar) {
+          const pc = activeBar.c >= activeBar.o ? '#0ECB81' : '#F6465D';
+          const dec = activeBar.c >= 100 ? 1 : 3;
+          ohlcEl.innerHTML = `<b class="text-[#F4F6FB]">${state.sym}</b> <span style="color:${pc}">O:${activeBar.o.toFixed(dec)} H:${activeBar.h.toFixed(dec)} L:${activeBar.l.toFixed(dec)} C:${activeBar.c.toFixed(dec)}</span> V:${activeBar.v}`;
+        }
+
+        if (cfg.crosshair && view.hoverIdx >= 0 && view.hoverIdx < slice.length && view.hoverY >= padT && view.hoverY <= padT + mainH) {
+          const hx = padL + view.hoverIdx * stepX + stepX / 2;
+          ctx.save(); ctx.strokeStyle = 'rgba(245,194,107,0.55)'; ctx.setLineDash([3, 3]); ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(hx, padT); ctx.lineTo(hx, h - padB); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(padL, view.hoverY); ctx.lineTo(padL + plotW, view.hoverY); ctx.stroke();
+          ctx.restore();
+          const hp = hi - ((view.hoverY - padT) / mainH) * (hi - lo);
+          if (cfg.scales) {
+            ctx.fillStyle = '#F5C26B';
+            ctx.fillRect(padL + plotW + 2, view.hoverY - 7, 56, 14);
+            ctx.fillStyle = '#090A0F'; ctx.font = '800 8.5px "JetBrains Mono", monospace'; ctx.textAlign = 'left';
+            ctx.fillText(hp >= 100 ? hp.toFixed(1) : hp.toFixed(3), padL + plotW + 5, view.hoverY + 3);
+          }
+        }
       }
 
       function populateAssets() {
@@ -1020,14 +1384,7 @@
           : '<div class="ap-card rounded-2xl p-4 text-center text-xs text-[#93A0B8]">Switch assets or run Perfect Signal to log scans here.</div>';
       }
 
-      function renderChat() {
-        document.getElementById('chatFeed').innerHTML = state.chat.map((m) => `
-          <div class="px-2.5 py-1.5 rounded-xl text-[11px] ${m.who === 'user' ? 'bg-[#2EF2B8]/15 text-[#F4F6FB] ml-8 text-right' : 'bg-[#181B29] text-[#C3CEE2] mr-6'}">
-            ${m.text}
-          </div>`).join('');
-        const feed = document.getElementById('chatFeed');
-        feed.scrollTop = feed.scrollHeight;
-      }
+      function renderChat() {}
 
       function renderAll() {
         const asset = getAsset(state.sym);
@@ -1229,6 +1586,7 @@
       document.getElementById('assetSelect').addEventListener('change', (e) => {
         playFx('tap');
         state.sym = e.target.value;
+        syncDeltaChartControls();
         const a = analyze(getAsset(state.sym), state.tf);
         state.recentScans.unshift({ sym: state.sym, mkt: state.mkt, slotLabel: SLOT_CONFIG[state.slot].label, pattern: a.pattern, dir: a.dir, conf: a.conf, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) });
         addXp(8);
@@ -1239,6 +1597,7 @@
         b.addEventListener('click', () => {
           playFx('tap');
           state.tf = b.dataset.tf;
+          syncDeltaChartControls();
           document.querySelectorAll('.tf-btn').forEach((x) => {
             x.className = x === b
               ? 'tf-btn px-2 py-1 rounded-lg bg-[#2EF2B8] text-[#05130F] text-[10.5px] font-extrabold'
@@ -1328,15 +1687,7 @@
       document.querySelectorAll('.q-chip').forEach((b) => {
         b.addEventListener('click', () => { playFx('tap'); answerBotQuestion(b.dataset.q); });
       });
-      document.getElementById('chatForm').addEventListener('submit', (e) => {
-        e.preventDefault();
-        const inp = document.getElementById('chatInput');
-        const q = inp.value.trim();
-        if (!q) return;
-        inp.value = '';
-        playFx('tap');
-        answerBotQuestion(q);
-      });
+      
 
       document.getElementById('psIndicatorsGrid').addEventListener('click', (e) => {
         const b = e.target.closest('.ps-ind-btn');
@@ -1514,7 +1865,7 @@
           if (!c.url) return setTradeLog('Not linked yet. Open "Bridge Server Setup" below to enter your server URL & PIN.', 'err');
           const pair = document.getElementById('deltaPairSelect')?.value || 'BTCUSD';
           const size = Math.max(1, parseInt(document.getElementById('deltaLotInput')?.value || '1', 10));
-          if (!window.confirm('Confirm ' + side.toUpperCase() + ' ' + size + ' lot(s) of ' + pair + ' on Delta Exchange?')) return;
+          
           setTradeLog('Sending ' + side.toUpperCase() + ' ' + size + ' ' + pair + ' ...');
           try {
             const r = await fetch(c.url + '/order', {
@@ -1540,7 +1891,7 @@
         document.getElementById('deltaCloseBtn')?.addEventListener('click', async () => {
           const c = getBridgeCfg();
           if (!c.url) return setTradeLog('Not linked yet. Enter your Bridge Server URL & PIN first.', 'err');
-          if (!window.confirm('Close ALL open positions on Delta Exchange?')) return;
+          
           setTradeLog('Closing all open positions...');
           try {
             const r = await fetch(c.url + '/close', {
@@ -1583,8 +1934,155 @@
         if (cfg.url) testBridge();
       }
 
+      
+      function syncDeltaChartControls() {
+        document.querySelectorAll('.sym-pill-btn').forEach((b) => {
+          const act = b.dataset.sym === state.sym;
+          b.className = act
+            ? 'sym-pill-btn py-1.5 rounded-xl bg-[#2EF2B8] text-[#05130F]'
+            : 'sym-pill-btn py-1.5 rounded-xl bg-[#181B29] text-[#93A0B8] border border-white/10';
+        });
+        const badge = document.getElementById('activeTfBadge');
+        if (badge) badge.textContent = state.tf;
+        document.querySelectorAll('.tf-btn').forEach((x) => {
+          const act = x.dataset.tf === state.tf;
+          x.className = act
+            ? 'tf-btn px-2 py-1 rounded-lg bg-[#2EF2B8] text-[#05130F] text-[10.5px] font-extrabold'
+            : 'tf-btn px-2 py-1 rounded-lg bg-[#181B29] text-[#93A0B8] text-[10.5px] font-bold';
+        });
+        document.querySelectorAll('.full-tf-btn').forEach((x) => {
+          const act = x.dataset.fulltf === state.tf;
+          x.className = act
+            ? 'full-tf-btn py-1.5 rounded-lg bg-[#2EF2B8] text-[#05130F] font-extrabold mono'
+            : 'full-tf-btn py-1.5 rounded-lg bg-[#181B29] border border-white/10 text-[#F4F6FB] font-bold mono';
+        });
+        document.querySelectorAll('.ind-lib-chk').forEach((chk) => {
+          chk.checked = !!state.ind[chk.dataset.indkey];
+        });
+      }
+
+      document.querySelectorAll('.sym-pill-btn').forEach((b) => {
+        b.addEventListener('click', () => {
+          playFx('tap');
+          state.sym = b.dataset.sym;
+          state.chartView.offset = 0;
+          const sel = document.getElementById('assetSelect');
+          if (sel) sel.value = state.sym;
+          syncDeltaChartControls();
+          renderAll();
+        });
+      });
+
+      document.getElementById('openTfDrawerBtn')?.addEventListener('click', () => {
+        syncDeltaChartControls();
+        document.getElementById('tfModal')?.classList.remove('hidden');
+      });
+      document.getElementById('closeTfModalBtn')?.addEventListener('click', () => {
+        document.getElementById('tfModal')?.classList.add('hidden');
+      });
+      document.querySelectorAll('.full-tf-btn').forEach((b) => {
+        b.addEventListener('click', () => {
+          playFx('tap');
+          state.tf = b.dataset.fulltf;
+          state.chartView.offset = 0;
+          document.getElementById('tfModal')?.classList.add('hidden');
+          syncDeltaChartControls();
+          renderAll();
+        });
+      });
+
+      document.getElementById('openIndModalBtn')?.addEventListener('click', () => {
+        syncDeltaChartControls();
+        document.getElementById('indModal')?.classList.remove('hidden');
+      });
+      document.getElementById('closeIndModalBtn')?.addEventListener('click', () => {
+        document.getElementById('indModal')?.classList.add('hidden');
+      });
+      document.querySelectorAll('.ind-lib-chk').forEach((chk) => {
+        chk.addEventListener('change', () => {
+          state.ind[chk.dataset.indkey] = chk.checked;
+          drawChart(analyze(getAsset(state.sym), state.tf));
+        });
+      });
+
+      document.getElementById('openChartSettingsBtn')?.addEventListener('click', () => {
+        document.getElementById('chartSettingsModal')?.classList.remove('hidden');
+      });
+      document.getElementById('closeSettingsModalBtn')?.addEventListener('click', () => {
+        document.getElementById('chartSettingsModal')?.classList.add('hidden');
+      });
+      [
+        ['cfgUpColor', 'upColor', 'value'], ['cfgDnColor', 'dnColor', 'value'],
+        ['cfgLastLine', 'lastLine', 'checked'], ['cfgStatusLine', 'statusLine', 'checked'],
+        ['cfgScales', 'scales', 'checked'], ['cfgCountdown', 'countdown', 'checked'],
+        ['cfgGrid', 'grid', 'checked'], ['cfgCrosshair', 'crosshair', 'checked'],
+        ['cfgBg', 'bg', 'value'], ['cfgTradingLines', 'tradingLines', 'checked'],
+        ['cfgTimezone', 'tz', 'value']
+      ].forEach(([id, key, prop]) => {
+        document.getElementById(id)?.addEventListener('change', (e) => {
+          state.chartCfg[key] = e.target[prop];
+          drawChart(analyze(getAsset(state.sym), state.tf));
+        });
+      });
+
+      document.getElementById('toggleChartFsBtn')?.addEventListener('click', (e) => {
+        const card = document.getElementById('chartCard');
+        const isFs = card.classList.toggle('chart-fullscreen');
+        e.currentTarget.textContent = isFs ? '✕ Exit' : 'Full';
+        setTimeout(() => drawChart(analyze(getAsset(state.sym), state.tf)), 40);
+      });
+
+      document.getElementById('zoomInBtn')?.addEventListener('click', () => {
+        state.chartView.visible = Math.max(16, state.chartView.visible - 10);
+        drawChart(analyze(getAsset(state.sym), state.tf));
+      });
+      document.getElementById('zoomOutBtn')?.addEventListener('click', () => {
+        state.chartView.visible = Math.min(90, state.chartView.visible + 10);
+        drawChart(analyze(getAsset(state.sym), state.tf));
+      });
+      document.getElementById('zoomResetBtn')?.addEventListener('click', () => {
+        state.chartView.visible = 44;
+        state.chartView.offset = 0;
+        drawChart(analyze(getAsset(state.sym), state.tf));
+      });
+
+      const chartEl = document.getElementById('botaiCanvas');
+      if (chartEl) {
+        chartEl.addEventListener('wheel', (e) => {
+          e.preventDefault();
+          state.chartView.visible = Math.max(16, Math.min(90, state.chartView.visible + (e.deltaY > 0 ? 6 : -6)));
+          drawChart(analyze(getAsset(state.sym), state.tf));
+        }, { passive: false });
+        chartEl.addEventListener('pointerdown', (e) => {
+          state.chartView.dragging = true;
+          state.chartView.dragStartX = e.clientX;
+          state.chartView.dragStartOffset = state.chartView.offset;
+        });
+        window.addEventListener('pointerup', () => { state.chartView.dragging = false; });
+        chartEl.addEventListener('pointermove', (e) => {
+          const rect = chartEl.getBoundingClientRect();
+          const x = e.clientX - rect.left;
+          const y = e.clientY - rect.top;
+          if (state.chartView.dragging) {
+            const dx = e.clientX - state.chartView.dragStartX;
+            const step = Math.max(4, (rect.width - 70) / state.chartView.visible);
+            state.chartView.offset = Math.round(state.chartView.dragStartOffset + dx / step);
+          }
+          const idx = Math.floor(((x - 8) / Math.max(1, rect.width - 70)) * state.chartView.visible);
+          state.chartView.hoverIdx = idx;
+          state.chartView.hoverY = y;
+          drawChart(analyze(getAsset(state.sym), state.tf));
+        });
+        chartEl.addEventListener('pointerleave', () => {
+          state.chartView.hoverIdx = -1;
+          state.chartView.hoverY = -1;
+          drawChart(analyze(getAsset(state.sym), state.tf));
+        });
+      }
+
       window.addEventListener('load', () => {
         populateAssets();
+        syncDeltaChartControls();
         renderAll();
         initDeltaBridgeUI();
       });
