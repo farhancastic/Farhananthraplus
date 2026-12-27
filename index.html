@@ -108,6 +108,50 @@
       height: auto !important;
       min-height: 0 !important;
     }
+  
+    /* Light Mode Theme Overrides */
+    body.theme-light {
+      background: #F1F5F9 !important;
+      color: #0F172A !important;
+    }
+    body.theme-light .ap-card {
+      background: #FFFFFF !important;
+      border-color: rgba(15, 23, 42, 0.1) !important;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06) !important;
+    }
+    body.theme-light .text-\[\#F4F6FB\],
+    body.theme-light .text-white {
+      color: #0F172A !important;
+    }
+    body.theme-light .text-\[\#C3CEE2\],
+    body.theme-light .text-\[\#93A0B8\] {
+      color: #475569 !important;
+    }
+    body.theme-light .bg-\[\#090A0F\],
+    body.theme-light .bg-\[\#0B0E14\],
+    body.theme-light .bg-\[\#0E121B\],
+    body.theme-light .bg-\[\#12141E\],
+    body.theme-light .bg-\[\#181B29\] {
+      background-color: #F8FAFC !important;
+      color: #0F172A !important;
+    }
+    body.theme-light .border-white\/10,
+    body.theme-light .border-white\/5 {
+      border-color: rgba(15, 23, 42, 0.12) !important;
+    }
+    body.theme-light #chartCard.chart-fullscreen {
+      background: #FFFFFF !important;
+    }
+    body.theme-light nav > div {
+      background: rgba(255, 255, 255, 0.94) !important;
+      border-color: rgba(15, 23, 42, 0.12) !important;
+    }
+    body.theme-light select,
+    body.theme-light input {
+      background-color: #FFFFFF !important;
+      color: #0F172A !important;
+      border-color: rgba(15, 23, 42, 0.16) !important;
+    }
   </style>
   <meta name="theme-color" content="#090A0F" />
   <link rel="manifest" href="manifest.json" />
@@ -603,7 +647,15 @@
       </div>
       <div class="space-y-3 text-xs">
         <div class="space-y-1.5">
-          <div class="text-[10px] font-extrabold text-[#F5C26B] uppercase">Symbol &amp; Candles</div>
+          <div class="space-y-1.5">
+          <div class="text-[10px] font-extrabold text-[#F5C26B] uppercase">App Theme (Light / Dark Mode)</div>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="themeDarkBtn" type="button" class="py-2 rounded-xl bg-[#2EF2B8] text-[#05130F] text-xs font-extrabold">🌙 Dark Mode</button>
+            <button id="themeLightBtn" type="button" class="py-2 rounded-xl bg-[#090A0F] border border-white/10 text-[#93A0B8] text-xs font-bold">☀️ Light Mode</button>
+          </div>
+        </div>
+
+        <div class="text-[10px] font-extrabold text-[#F5C26B] uppercase">Symbol &amp; Candles</div>
           <div class="grid grid-cols-2 gap-2">
             <label class="flex items-center justify-between bg-[#090A0F] border border-white/10 rounded-xl px-2.5 py-1.5"><span>Bull Color</span><input id="cfgUpColor" type="color" value="#0ECB81" class="w-6 h-6 bg-transparent border-0"></label>
             <label class="flex items-center justify-between bg-[#090A0F] border border-white/10 rounded-xl px-2.5 py-1.5"><span>Bear Color</span><input id="cfgDnColor" type="color" value="#F6465D" class="w-6 h-6 bg-transparent border-0"></label>
@@ -698,7 +750,7 @@
         tf: '1m',
         slot: '1m-5m',
         ind: { sma20: false, ema20: true, ema50: true, bb: false, vwap: true, vol: true, rsi: false, macd: false, footprint: false, fib: false, sr: true },
-        chartCfg: { upColor: '#0ECB81', dnColor: '#F6465D', lastLine: true, statusLine: true, scales: true, countdown: true, grid: true, crosshair: true, bg: '#0B0E14', tradingLines: true, tz: 'IST' },
+        chartCfg: { upColor: '#0ECB81', dnColor: '#F6465D', lastLine: true, statusLine: true, scales: true, countdown: true, grid: true, crosshair: true, bg: '#0B0E14', tradingLines: true, tz: 'IST', theme: 'dark' },
         chartView: { visible: 44, offset: 0, hoverIdx: -1, hoverY: -1, dragging: false, dragStartX: 0, dragStartOffset: 0 },
         agents: [
           { id: 'ag1', name: 'Trend Pulse', style: 'EMA + VWAP Trend' },
@@ -987,7 +1039,8 @@
         const ctx = canvas.getContext('2d');
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-        ctx.fillStyle = cfg.bg || '#0B0E14';
+        const isLight = cfg.theme === 'light';
+        ctx.fillStyle = isLight ? '#FFFFFF' : (cfg.bg || '#0B0E14');
         ctx.fillRect(0, 0, w, h);
 
         const all = a.candles;
@@ -1022,14 +1075,14 @@
 
         // Grid
         if (cfg.grid) {
-          ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+          ctx.strokeStyle = isLight ? 'rgba(15,23,42,0.08)' : 'rgba(255,255,255,0.05)';
           ctx.lineWidth = 1;
           for (let i = 0; i <= 4; i++) {
             const y = padT + (mainH / 4) * i;
             ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL + plotW, y); ctx.stroke();
             if (cfg.scales) {
               const pv = hi - ((hi - lo) * i) / 4;
-              ctx.fillStyle = '#7E8BA3';
+              ctx.fillStyle = isLight ? '#475569' : '#7E8BA3';
               ctx.font = '600 9px "JetBrains Mono", monospace';
               ctx.textAlign = 'left';
               ctx.fillText(pv >= 100 ? pv.toFixed(1) : pv.toFixed(3), padL + plotW + 5, y + 3);
@@ -1038,7 +1091,7 @@
           for (let i = 0; i < slice.length; i += Math.max(4, Math.floor(slice.length / 5))) {
             const x = padL + i * stepX + stepX / 2;
             ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, h - padB); ctx.stroke();
-            ctx.fillStyle = '#7E8BA3';
+            ctx.fillStyle = isLight ? '#475569' : '#7E8BA3';
             ctx.font = '600 8.5px "JetBrains Mono", monospace';
             ctx.textAlign = 'center';
             ctx.fillText(fmtTzTime(slice[i].t, cfg.tz, state.tf), x, h - 6);
@@ -2080,9 +2133,39 @@
         });
       }
 
+      
+      function applyThemeMode(mode) {
+        const isLight = mode === 'light';
+        state.chartCfg.theme = isLight ? 'light' : 'dark';
+        document.body.classList.toggle('theme-light', isLight);
+        const dBtn = document.getElementById('themeDarkBtn');
+        const lBtn = document.getElementById('themeLightBtn');
+        if (dBtn && lBtn) {
+          dBtn.className = !isLight
+            ? 'py-2 rounded-xl bg-[#2EF2B8] text-[#05130F] text-xs font-extrabold'
+            : 'py-2 rounded-xl bg-[#090A0F] border border-white/10 text-[#93A0B8] text-xs font-bold';
+          lBtn.className = isLight
+            ? 'py-2 rounded-xl bg-[#2EF2B8] text-[#05130F] text-xs font-extrabold'
+            : 'py-2 rounded-xl bg-[#090A0F] border border-white/10 text-[#93A0B8] text-xs font-bold';
+        }
+        try { localStorage.setItem('ap_botai_theme', state.chartCfg.theme); } catch (_) {}
+        drawChart(analyze(getAsset(state.sym), state.tf));
+      }
+
+      document.getElementById('themeDarkBtn')?.addEventListener('click', () => {
+        playFx('tap');
+        applyThemeMode('dark');
+      });
+      document.getElementById('themeLightBtn')?.addEventListener('click', () => {
+        playFx('tap');
+        applyThemeMode('light');
+      });
+
       window.addEventListener('load', () => {
         populateAssets();
         syncDeltaChartControls();
+        let savedTheme = 'dark'; try { savedTheme = localStorage.getItem('ap_botai_theme') || 'dark'; } catch (_) {}
+        applyThemeMode(savedTheme);
         renderAll();
         initDeltaBridgeUI();
       });
