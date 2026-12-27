@@ -1,0 +1,30 @@
+{
+  "name": "AetherBOTAI \u2014 AI Chart Analyst",
+  "short_name": "AetherBOTAI",
+  "description": "White-box AI chart analyst, 10-indicator consensus gauge, easy Trade Time-Slots, Perfect Signal builder, and Delta Exchange India redirect connector.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#090A0F",
+  "theme_color": "#090A0F",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

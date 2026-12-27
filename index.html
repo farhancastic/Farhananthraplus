@@ -1,0 +1,1356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>AetherPulse BOTAI — AI Chart Analyst &amp; Trading App Connectors</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    :root {
+      --ap-bg: #090A0F;
+      --ap-surface: #12141E;
+      --ap-surface-2: #181B29;
+      --ap-border: rgba(255, 255, 255, 0.09);
+      --ap-mint: #2EF2B8;
+      --ap-gold: #F5C26B;
+      --ap-coral: #FF5C77;
+      --ap-text: #F4F6FB;
+      --ap-muted: #93A0B8;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      background: radial-gradient(circle at top center, #141926 0%, #05060A 72%);
+      color: var(--ap-text);
+      font-family: 'Inter', system-ui, sans-serif;
+      margin: 0;
+    }
+    .mono { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .app-shell {
+      max-width: 440px;
+      min-height: 100vh;
+      margin: 0 auto;
+      background: radial-gradient(ellipse 90% 240px at 50% 0%, rgba(46, 242, 184, 0.09) 0%, rgba(245, 194, 107, 0.04) 45%, #090A0F 100%);
+      box-shadow: 0 24px 70px -12px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.06);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+    @media (max-width: 480px) {
+      body { background: #090A0F; }
+      .app-shell { max-width: 100%; box-shadow: none; }
+    }
+    button {
+      transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
+    }
+    button:active { transform: scale(0.955); }
+    .ap-card {
+      background: linear-gradient(155deg, #151927 0%, #0E111B 100%);
+      border: 1px solid var(--ap-border);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+    }
+    .ap-cta-mint {
+      background: linear-gradient(135deg, #2EF2B8 0%, #16C79A 100%);
+      color: #05130F;
+      box-shadow: 0 6px 20px rgba(46, 242, 184, 0.28);
+    }
+    .ap-cta-mint:hover { filter: brightness(1.06); }
+    .ap-bcat-card {
+      background: #151826;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: #C3CEE2;
+    }
+    .ap-bcat-card.active-bcat {
+      background: linear-gradient(135deg, rgba(46, 242, 184, 0.18), rgba(245, 194, 107, 0.12));
+      border-color: rgba(46, 242, 184, 0.65);
+      color: #F4F6FB;
+      box-shadow: 0 4px 16px rgba(46, 242, 184, 0.14);
+    }
+    .ap-floating-dock {
+      background: rgba(16, 19, 30, 0.94);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+    @keyframes apOrbPulse {
+      0%, 100% { box-shadow: 0 0 0 2px rgba(245, 194, 107, 0.65), 0 0 18px rgba(46, 242, 184, 0.42); }
+      50% { box-shadow: 0 0 0 3px rgba(245, 194, 107, 0.95), 0 0 28px rgba(46, 242, 184, 0.72); }
+    }
+    .ap-botai-orb {
+      background: radial-gradient(circle at 30% 25%, #2EF2B8 0%, #128C6E 62%, #0A2E28 100%);
+      color: #05120E;
+      animation: apOrbPulse 2.6s ease-in-out infinite;
+    }
+    @keyframes slideUp {
+      from { transform: translateY(20px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .sheet-enter { animation: slideUp 0.2s ease-out; }
+  </style>
+  <meta name="theme-color" content="#090A0F" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+</head>
+<body>
+  <canvas id="apDopamineCanvas" class="fixed inset-0 z-[80] pointer-events-none w-full h-full"></canvas>
+  <div id="toastContainer" class="fixed top-4 left-1/2 -translate-x-1/2 z-[70] flex flex-col gap-2 w-[90%] max-w-[380px] pointer-events-none"></div>
+
+  <div class="app-shell">
+    <!-- TOP HEADER -->
+    <header class="sticky top-0 z-30 bg-[#090A0F]/90 backdrop-blur-md px-4 pt-3 pb-2.5 flex items-center justify-between border-b border-white/10">
+      <div class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#151826] border border-white/10">
+        <svg class="w-4 h-4 shrink-0" viewBox="0 0 28 28" fill="none">
+          <ellipse cx="14" cy="14" rx="11" ry="4.6" stroke="#F5C26B" stroke-width="1.6" transform="rotate(30 14 14)"/>
+          <ellipse cx="14" cy="14" rx="11" ry="4.6" stroke="#2EF2B8" stroke-width="1.6" transform="rotate(-30 14 14)"/>
+          <circle cx="14" cy="14" r="2.8" fill="#F5C26B"/>
+        </svg>
+        <span class="text-xs font-extrabold tracking-wide">Aether<span class="text-[#2EF2B8]">BOTAI</span></span>
+      </div>
+
+      <div class="flex items-center gap-1.5">
+        <button id="toggleSoundBtn" type="button" title="Tactile Sound FX" aria-label="Toggle Sound FX" class="w-8 h-8 rounded-full bg-[#151826] border border-white/10 flex items-center justify-center text-[#F5C26B] hover:border-[#2EF2B8]/50">
+          <svg id="soundOnIcon" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" /></svg>
+          <svg id="soundOffIcon" class="w-4 h-4 hidden text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15zM17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2" /></svg>
+        </button>
+        <button id="openShareCardBtn" type="button" title="Share BOTAI Flex Card" class="px-2.5 h-8 rounded-full bg-[#151826] border border-white/10 hover:border-[#2EF2B8]/50 text-[10.5px] font-bold text-[#F4F6FB] flex items-center gap-1">
+          <svg class="w-3.5 h-3.5 text-[#2EF2B8]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" /></svg>
+          <span>Share</span>
+        </button>
+        <button id="openRefConfigBtn" type="button" title="Edit Your Referral Links" class="px-2.5 h-8 rounded-full bg-[#1C2133] border border-[#F5C26B]/40 text-[10.5px] font-bold text-[#F5C26B]">
+          Links
+        </button>
+      </div>
+    </header>
+
+    <!-- MAIN CONTENT -->
+    <main class="flex-1 overflow-y-auto pb-28 px-4 pt-3 space-y-3.5">
+
+      <!-- ===================================================== -->
+      <!-- TAB 1: BOTAI ANALYST & QUICK REDIRECT CONNECTORS      -->
+      <!-- ===================================================== -->
+      <section id="tab-botai" class="tab-view space-y-3.5">
+
+        <!-- Daily Pulse Streak + XP Bar -->
+        <div class="ap-card rounded-2xl p-3 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <button id="claimDailyStreakBtn" type="button" class="flex-1 flex items-center justify-between px-3 py-1.5 rounded-xl bg-gradient-to-r from-[#F5C26B]/20 via-[#2EF2B8]/15 to-[#1C2133] border border-[#F5C26B]/45 text-left">
+              <span class="flex items-center gap-1.5 text-[11px] font-extrabold text-[#F5C26B]">
+                <span>🔥</span>
+                <span id="streakLabel">Day 1 Analyst Streak</span>
+              </span>
+              <span id="streakCta" class="px-2 py-0.5 rounded-full bg-[#2EF2B8] text-[#05130F] text-[9.5px] font-extrabold">Claim +40 XP</span>
+            </button>
+          </div>
+          <div class="flex items-center gap-2 text-[10px]">
+            <span id="xpLevelText" class="font-bold text-[#2EF2B8] shrink-0">Lv. 1 • Chart Starter</span>
+            <div class="flex-1 h-1.5 rounded-full bg-white/10 overflow-hidden">
+              <div id="xpBarFill" class="h-full rounded-full bg-gradient-to-r from-[#F5C26B] to-[#2EF2B8] transition-all duration-500" style="width: 30%;"></div>
+            </div>
+            <span id="xpCountText" class="mono text-[#93A0B8] shrink-0">60/200 XP</span>
+          </div>
+        </div>
+
+        <!-- Market Type Switch (Crypto vs Indian Stocks vs US Stocks) + Asset Selector -->
+        <div class="ap-card rounded-2xl p-3 space-y-2.5">
+          <div class="grid grid-cols-3 gap-1.5 text-[11px] font-bold">
+            <button data-mkt="crypto" type="button" class="mkt-tab-btn py-1.5 rounded-xl bg-[#2EF2B8] text-[#05130F]">Crypto</button>
+            <button data-mkt="india" type="button" class="mkt-tab-btn py-1.5 rounded-xl bg-[#181B29] text-[#93A0B8] border border-white/10">Indian Stocks</button>
+            <button data-mkt="us" type="button" class="mkt-tab-btn py-1.5 rounded-xl bg-[#181B29] text-[#93A0B8] border border-white/10">US Stocks</button>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <select id="assetSelect" class="flex-1 bg-[#181B29] border border-white/10 rounded-xl px-3 py-2 text-xs font-bold text-[#F4F6FB] focus:outline-none focus:border-[#2EF2B8]"></select>
+            <div class="text-right shrink-0">
+              <div id="liveAssetPrice" class="text-sm font-extrabold mono text-[#F4F6FB]">₹46,44,290</div>
+              <div id="liveAssetChg" class="text-[10.5px] font-bold mono text-[#2EF2B8]">+1.31%</div>
+            </div>
+          </div>
+
+          <!-- Custom AI Agents Row -->
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-0.5">
+            <div id="agentsBar" class="flex items-center gap-1.5"></div>
+            <button id="addAgentBtn" type="button" class="shrink-0 px-2.5 py-1 rounded-xl bg-[#1C2133] border border-dashed border-[#F5C26B]/50 text-[#F5C26B] text-[10.5px] font-bold">+ Agent</button>
+          </div>
+        </div>
+
+        <!-- Live Candlestick Chart + White-Box Indicator Controls -->
+        <div class="ap-card rounded-2xl overflow-hidden">
+          <div class="px-3 py-2 border-b border-white/10 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-1">
+              <button data-tf="15m" type="button" class="tf-btn px-2 py-1 rounded-lg bg-[#2EF2B8] text-[#05130F] text-[10.5px] font-extrabold">15m</button>
+              <button data-tf="1H" type="button" class="tf-btn px-2 py-1 rounded-lg bg-[#181B29] text-[#93A0B8] text-[10.5px] font-semibold">1H</button>
+              <button data-tf="4H" type="button" class="tf-btn px-2 py-1 rounded-lg bg-[#181B29] text-[#93A0B8] text-[10.5px] font-semibold">4H</button>
+              <button data-tf="1D" type="button" class="tf-btn px-2 py-1 rounded-lg bg-[#181B29] text-[#93A0B8] text-[10.5px] font-semibold">1D</button>
+            </div>
+            <button id="aiAutoIndBtn" type="button" class="px-2.5 py-1 rounded-lg bg-[#1C2133] border border-[#2EF2B8]/40 text-[#2EF2B8] text-[10px] font-extrabold">
+              ✨ Auto-Add Indicators
+            </button>
+          </div>
+
+          <!-- Indicator Toggle Pills -->
+          <div class="px-3 py-1.5 border-b border-white/5 flex items-center gap-1.5 overflow-x-auto no-scrollbar text-[10px]">
+            <button data-ind="ema20" type="button" class="ind-btn px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/30 font-bold">EMA 20</button>
+            <button data-ind="ema50" type="button" class="ind-btn px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30 font-bold">EMA 50</button>
+            <button data-ind="bb" type="button" class="ind-btn px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 border border-purple-400/30 font-bold">Bollinger</button>
+            <button data-ind="vwap" type="button" class="ind-btn px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 font-bold">VWAP</button>
+            <button data-ind="sr" type="button" class="ind-btn px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-400/30 font-bold">S/R Levels</button>
+          </div>
+
+          <div id="chartWrap" class="relative h-52 bg-[#0B0D14]">
+            <canvas id="botaiCanvas" class="w-full h-full block"></canvas>
+          </div>
+
+          <div class="px-3 py-1.5 bg-[#0E111B] border-t border-white/10 flex items-center justify-between text-[10px] mono text-[#C3CEE2]">
+            <span>Pattern: <b id="patternText" class="text-[#F5C26B] font-sans">--</b></span>
+            <span>RSI(14): <b id="rsiText" class="text-sky-300">--</b></span>
+            <span>Signal: <b id="biasText" class="text-[#2EF2B8] font-sans">--</b></span>
+          </div>
+        </div>
+
+        <!-- Live 10-Indicator Consensus Arc Gauge -->
+        <div class="ap-card rounded-2xl p-3 flex items-center justify-between gap-3">
+          <div class="relative w-32 h-16 shrink-0 flex items-center justify-center">
+            <svg class="w-32 h-16 overflow-visible" viewBox="0 0 140 76">
+              <defs>
+                <linearGradient id="apArcGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+                  <stop offset="0%" stop-color="#FF5C77"/>
+                  <stop offset="50%" stop-color="#F5C26B"/>
+                  <stop offset="100%" stop-color="#2EF2B8"/>
+                </linearGradient>
+              </defs>
+              <path d="M 14 68 A 56 56 0 0 1 126 68" fill="none" stroke="rgba(255,255,255,0.09)" stroke-width="10" stroke-linecap="round"/>
+              <path d="M 14 68 A 56 56 0 0 1 126 68" fill="none" stroke="url(#apArcGrad)" stroke-width="10" stroke-linecap="round"/>
+              <g id="arcNeedle" style="transform-origin: 70px 68px; transition: transform 0.45s cubic-bezier(0.22,1,0.36,1);">
+                <line x1="70" y1="68" x2="70" y2="20" stroke="#F4F6FB" stroke-width="2.5" stroke-linecap="round"/>
+                <circle cx="70" cy="68" r="4.5" fill="#F5C26B"/>
+              </g>
+            </svg>
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="text-[9.5px] uppercase tracking-wider text-[#93A0B8] font-semibold">10-Indicator Technical Score</div>
+            <div id="arcHeadline" class="text-sm font-extrabold text-[#2EF2B8] mt-0.5">BULLISH • 76%</div>
+            <div id="arcSubtext" class="text-[10.5px] text-[#93A0B8] mt-0.5">Educational white-box math from live chart candles.</div>
+          </div>
+        </div>
+
+        <!-- Easy 2x3 Trade Time-Slot Selector -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-xs font-bold text-[#F4F6FB]">Choose Trade Time-Slot</span>
+            <span id="slotWindowTag" class="px-2 py-0.5 rounded-full bg-[#1C2133] border border-[#2EF2B8]/30 text-[10px] font-bold text-[#2EF2B8]">Hold: 1–5 mins</span>
+          </div>
+          <div id="slotBar" class="grid grid-cols-3 gap-2">
+            <button data-slot="1m-5m" type="button" class="slot-btn ap-bcat-card active-bcat py-2 px-2 rounded-xl text-left">
+              <div class="text-[11px] font-extrabold text-[#2EF2B8]">1m–5m</div>
+              <div class="text-[10px] font-semibold text-[#F4F6FB] leading-tight">Quick Scalp</div>
+              <div class="text-[9px] text-[#93A0B8]">Fast minutes</div>
+            </button>
+            <button data-slot="15m" type="button" class="slot-btn ap-bcat-card py-2 px-2 rounded-xl text-left">
+              <div class="text-[11px] font-extrabold text-[#F5C26B]">15m</div>
+              <div class="text-[10px] font-semibold text-[#F4F6FB] leading-tight">Fast Slot</div>
+              <div class="text-[9px] text-[#93A0B8]">15–45 mins</div>
+            </button>
+            <button data-slot="1H" type="button" class="slot-btn ap-bcat-card py-2 px-2 rounded-xl text-left">
+              <div class="text-[11px] font-extrabold text-[#F5C26B]">1H</div>
+              <div class="text-[10px] font-semibold text-[#F4F6FB] leading-tight">Intraday</div>
+              <div class="text-[9px] text-[#93A0B8]">1–4 hours</div>
+            </button>
+            <button data-slot="4H" type="button" class="slot-btn ap-bcat-card py-2 px-2 rounded-xl text-left">
+              <div class="text-[11px] font-extrabold text-[#F5C26B]">4H</div>
+              <div class="text-[10px] font-semibold text-[#F4F6FB] leading-tight">Swing Slot</div>
+              <div class="text-[9px] text-[#93A0B8]">4–16 hours</div>
+            </button>
+            <button data-slot="1D" type="button" class="slot-btn ap-bcat-card py-2 px-2 rounded-xl text-left">
+              <div class="text-[11px] font-extrabold text-[#F5C26B]">1D</div>
+              <div class="text-[10px] font-semibold text-[#F4F6FB] leading-tight">Daily Trend</div>
+              <div class="text-[9px] text-[#93A0B8]">1–5 days</div>
+            </button>
+            <button data-slot="1W+" type="button" class="slot-btn ap-bcat-card py-2 px-2 rounded-xl text-left">
+              <div class="text-[11px] font-extrabold text-[#F5C26B]">1W+</div>
+              <div class="text-[10px] font-semibold text-[#F4F6FB] leading-tight">Long Hold</div>
+              <div class="text-[9px] text-[#93A0B8]">1–4 weeks</div>
+            </button>
+          </div>
+        </div>
+
+        <!-- BOTAI Slot Breakdown + Direct Legal Redirect Connectors -->
+        <div class="ap-card rounded-2xl p-3.5 space-y-3 border-[#2EF2B8]/30">
+          <div class="flex items-center justify-between">
+            <span id="slotSummaryTitle" class="text-xs font-extrabold text-[#F4F6FB]">Quick Scalp Analysis • BTC</span>
+            <span id="slotConfPill" class="px-2 py-0.5 rounded-full bg-[#2EF2B8]/15 text-[#2EF2B8] text-[10px] font-bold">Bullish 76%</span>
+          </div>
+          <div id="slotLevelsGrid" class="grid grid-cols-3 gap-2 text-center mono text-[11px]"></div>
+          <div id="slotNoteText" class="text-[11px] text-[#C3CEE2] leading-relaxed"></div>
+
+          <!-- Context-Aware Legal External Redirect Connectors -->
+          <div class="pt-2 border-t border-white/10 space-y-1.5">
+            <div class="flex items-center justify-between text-[10px]">
+              <span class="font-bold text-[#F5C26B]">Continue in Your Trading App (External Link)</span>
+              <span class="text-[#93A0B8]">Opens official app/site</span>
+            </div>
+            <div id="quickConnectorsRow" class="grid grid-cols-1 gap-2"></div>
+          </div>
+        </div>
+
+        <!-- Interactive BOTAI Chart Q&A -->
+        <div class="ap-card rounded-2xl p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-[#F4F6FB]">Ask BOTAI About This Chart</span>
+            <div class="flex gap-1">
+              <button data-q="Where is stop-loss?" type="button" class="q-chip px-2 py-0.5 rounded-full bg-[#181B29] border border-white/10 text-[10px] font-semibold text-[#C3CEE2]">SL?</button>
+              <button data-q="Explain the pattern" type="button" class="q-chip px-2 py-0.5 rounded-full bg-[#181B29] border border-white/10 text-[10px] font-semibold text-[#C3CEE2]">Pattern?</button>
+              <button data-q="Is RSI overbought?" type="button" class="q-chip px-2 py-0.5 rounded-full bg-[#181B29] border border-white/10 text-[10px] font-semibold text-[#C3CEE2]">RSI?</button>
+            </div>
+          </div>
+          <div id="chatFeed" class="max-h-36 overflow-y-auto space-y-1.5 text-xs"></div>
+          <form id="chatForm" class="flex gap-1.5">
+            <input id="chatInput" type="text" placeholder="Ask about RSI, breakout, support, target..." class="flex-1 bg-[#181B29] border border-white/10 rounded-xl px-3 py-2 text-xs text-[#F4F6FB] placeholder-[#64708A] focus:outline-none focus:border-[#2EF2B8]" />
+            <button type="submit" class="ap-cta-mint px-3.5 py-2 rounded-xl font-extrabold text-xs">Ask</button>
+          </form>
+        </div>
+
+        <!-- PERFECT SIGNAL CUSTOM STRATEGY SLOT (Bottom of BOTAI) -->
+        <div class="ap-card rounded-2xl p-3.5 space-y-3 border border-[#2EF2B8]/40">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-xs font-extrabold text-[#F4F6FB]">Perfect Signal (White-Box Builder)</h2>
+              <p class="text-[10px] text-[#93A0B8]">Define your own strategy or leave blank for auto chart math.</p>
+            </div>
+            <button id="psClearBtn" type="button" class="px-2 py-1 rounded-lg bg-[#181B29] border border-white/10 text-[10px] font-bold text-[#93A0B8] hover:text-white">Clear All</button>
+          </div>
+
+          <div class="space-y-2">
+            <div>
+              <label for="psStrategyInput" class="block text-[10px] font-bold text-[#F5C26B] mb-1">Your Strategy Name</label>
+              <input id="psStrategyInput" type="text" placeholder="e.g., My Momentum Breakout" class="w-full bg-[#181B29] border border-white/10 rounded-xl px-3 py-2 text-xs text-[#F4F6FB] focus:outline-none focus:border-[#2EF2B8]" />
+            </div>
+            <div>
+              <label for="psCustomIndInput" class="block text-[10px] font-bold text-[#F5C26B] mb-1">Type Your Own Indicators</label>
+              <input id="psCustomIndInput" type="text" placeholder="e.g., RSI 14, EMA 20, VWAP, SuperTrend" class="w-full bg-[#181B29] border border-white/10 rounded-xl px-3 py-2 text-xs text-[#F4F6FB] focus:outline-none focus:border-[#2EF2B8]" />
+            </div>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between text-[10px] mb-1.5">
+              <span class="font-semibold text-[#C3CEE2]">Tap Indicators to Include</span>
+              <span id="psSelectedCount" class="mono text-[#2EF2B8] font-bold">4 selected</span>
+            </div>
+            <div id="psIndicatorsGrid" class="flex flex-wrap gap-1.5"></div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <button id="psRunBtn" type="button" class="ap-cta-mint py-2.5 rounded-xl font-extrabold text-xs">★ Run Perfect Signal</button>
+            <button id="psSaveBtn" type="button" class="py-2.5 rounded-xl bg-[#1C2133] border border-[#F5C26B]/45 text-[#F5C26B] font-extrabold text-xs">Save Preset</button>
+          </div>
+
+          <div id="psResultCard" class="rounded-xl bg-[#0B0D14] border border-white/10 p-3 space-y-2"></div>
+        </div>
+      </section>
+
+      <!-- ===================================================== -->
+      <!-- TAB 2: TRADING APP REDIRECT CONNECTORS HUB            -->
+      <!-- ===================================================== -->
+      <section id="tab-connectors" class="tab-view hidden space-y-3.5">
+        <div class="ap-card rounded-2xl p-3.5 space-y-2">
+          <div class="flex items-center justify-between">
+            <h1 class="text-sm font-extrabold text-[#F4F6FB]">Trading App Connectors</h1>
+            <span class="px-2 py-0.5 rounded-full bg-[#2EF2B8]/15 text-[#2EF2B8] text-[9.5px] font-extrabold">Simple Redirect Links</span>
+          </div>
+          <p class="text-[11px] text-[#93A0B8] leading-relaxed">
+            Tap any connector to open the official trading app or website in your system browser. You log in and place trades directly inside your chosen app—AetherPulse never asks for your passwords, OTPs, or API keys.
+          </p>
+          <div class="flex items-center justify-between pt-1">
+            <span class="text-[10.5px] text-[#F5C26B] font-bold">Selected Asset: <span id="connActiveSym" class="mono text-[#F4F6FB]">BTC</span></span>
+            <button id="connEditLinksBtn" type="button" class="text-[10.5px] font-bold text-[#2EF2B8] hover:underline">Edit My Referral URLs ›</button>
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <h2 class="text-xs font-extrabold text-[#F5C26B] uppercase tracking-wider px-1">Official Redirect Connector</h2>
+          <div id="cryptoConnectorsList" class="space-y-2"></div>
+        </div>
+
+        <div class="rounded-2xl bg-[#12141E] border border-white/10 p-3 text-[10px] text-[#93A0B8] leading-relaxed space-y-1.5">
+          <div class="font-bold text-[#F4F6FB]">Independence &amp; Risk Disclosure (ASCI)</div>
+          <p>AetherPulse BOTAI is an independent white-box technical analysis and educational tool. It is not affiliated with, sponsored by, or endorsed by Delta Exchange. All trades are executed solely by the user on the external platform.</p>
+          <p class="text-[#F5C26B]">Crypto products and NFTs are unregulated and can be highly risky. There may be no regulatory recourse for any loss from such transactions.</p>
+        </div>
+      </section>
+
+      <!-- ===================================================== -->
+      <!-- TAB 3: SAVED STRATEGIES, AGENTS & SCAN HISTORY        -->
+      <!-- ===================================================== -->
+      <section id="tab-saved" class="tab-view hidden space-y-3.5">
+        <div class="ap-card rounded-2xl p-3.5 space-y-2">
+          <h1 class="text-sm font-extrabold text-[#F4F6FB]">Saved Strategies &amp; History</h1>
+          <p class="text-[11px] text-[#93A0B8]">Tap any saved Perfect Signal preset or recent scan to load it immediately in BOTAI.</p>
+        </div>
+
+        <div class="space-y-2">
+          <div class="flex items-center justify-between px-1">
+            <h2 class="text-xs font-extrabold text-[#F5C26B]">Saved Perfect Signal Presets</h2>
+            <span id="savedPresetsCount" class="text-[10px] mono text-[#93A0B8]">0 saved</span>
+          </div>
+          <div id="savedPresetsList" class="space-y-2"></div>
+        </div>
+
+        <div class="space-y-2">
+          <div class="flex items-center justify-between px-1">
+            <h2 class="text-xs font-extrabold text-[#2EF2B8]">Recent BOTAI Scans</h2>
+            <span id="recentScansCount" class="text-[10px] mono text-[#93A0B8]">0 scans</span>
+          </div>
+          <div id="recentScansList" class="space-y-2"></div>
+        </div>
+      </section>
+
+      <!-- Compact Persistent Footer Disclaimer -->
+      <footer class="pt-2 pb-4 text-center text-[9.5px] text-[#64708A] leading-relaxed">
+        Independent white-box chart tool • Not affiliated with Delta Exchange • Educational analysis only, not financial advice.
+      </footer>
+    </main>
+
+    <!-- FLOATING 3-TAB CAPSULE DOCK -->
+    <nav id="bottomNav" class="ap-floating-dock fixed bottom-3 left-1/2 -translate-x-1/2 w-[calc(100%-24px)] max-w-[400px] z-30 rounded-full px-4 py-1.5 grid grid-cols-3 items-center text-center">
+      <button data-tab="connectors" type="button" class="bnav-btn flex flex-col items-center gap-0.5 text-[#93A0B8] font-medium">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" /></svg>
+        <span class="text-[9.5px]">Connectors</span>
+      </button>
+
+      <button data-tab="botai" type="button" class="bnav-btn bnav-orb-btn relative flex flex-col items-center -mt-4">
+        <span class="ap-botai-orb w-12 h-12 rounded-full flex items-center justify-center text-[10.5px] font-extrabold tracking-tight">BOTAI</span>
+      </button>
+
+      <button data-tab="saved" type="button" class="bnav-btn flex flex-col items-center gap-0.5 text-[#93A0B8] font-medium">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" /></svg>
+        <span class="text-[9.5px]">Saved</span>
+      </button>
+    </nav>
+
+    <!-- ACTION MODAL -->
+    <div id="actionModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-xs justify-center items-end sm:items-center p-0 sm:p-4">
+      <div class="w-full max-w-[420px] max-h-[88vh] bg-[#12141E] border border-white/15 rounded-t-3xl sm:rounded-3xl flex flex-col overflow-hidden sheet-enter shadow-2xl">
+        <div class="px-4 py-3 border-b border-white/10 flex items-center justify-between">
+          <h3 id="actionModalTitle" class="text-sm font-extrabold text-[#F4F6FB]">Settings</h3>
+          <button id="closeActionModalBtn" type="button" class="w-7 h-7 rounded-full bg-white/10 text-[#C3CEE2] hover:text-white flex items-center justify-center text-sm font-bold">✕</button>
+        </div>
+        <div id="actionModalBody" class="p-4 overflow-y-auto space-y-3 text-xs"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const INR_RATE = 99.30;
+      const USD_STOCK_INR = 106.0;
+
+      const ASSETS = {
+        crypto: [
+          { sym: 'BTC', name: 'Bitcoin', price: 46770.29, chg: 1.31, unit: 'INR', seed: 101 },
+          { sym: 'ETH', name: 'Ethereum', price: 1544.53, chg: 0.11, unit: 'INR', seed: 202 },
+          { sym: 'SOL', name: 'Solana', price: 60.03, chg: 1.58, unit: 'INR', seed: 303 },
+          { sym: 'XRP', name: 'Ripple', price: 0.7859, chg: 2.96, unit: 'INR', seed: 404 },
+          { sym: 'BNB', name: 'BNB', price: 452.50, chg: 1.07, unit: 'INR', seed: 505 },
+          { sym: 'DOGE', name: 'Dogecoin', price: 0.04957, chg: 0.19, unit: 'INR', seed: 606 },
+          { sym: 'ZEC', name: 'Zcash', price: 662.80, chg: 2.88, unit: 'INR', seed: 707 },
+          { sym: 'ADA', name: 'Cardano', price: 0.42, chg: 1.84, unit: 'INR', seed: 808 },
+          { sym: 'AVAX', name: 'Avalanche', price: 24.10, chg: -0.92, unit: 'INR', seed: 909 },
+          { sym: 'SUI', name: 'Sui', price: 1.88, chg: 3.45, unit: 'INR', seed: 1010 }
+        ],
+        india: [
+          { sym: 'NIFTY50', name: 'NIFTY 50 Index', price: 24480.50, chg: 0.64, unit: 'INR_DIRECT', seed: 2101 },
+          { sym: 'BANKNIFTY', name: 'Bank NIFTY', price: 52190.00, chg: 0.88, unit: 'INR_DIRECT', seed: 2202 },
+          { sym: 'RELIANCE', name: 'Reliance Industries', price: 1298.40, chg: 1.12, unit: 'INR_DIRECT', seed: 2303 },
+          { sym: 'TCS', name: 'Tata Consultancy', price: 4162.80, chg: 0.54, unit: 'INR_DIRECT', seed: 2404 },
+          { sym: 'HDFCBANK', name: 'HDFC Bank', price: 1786.25, chg: 0.91, unit: 'INR_DIRECT', seed: 2505 },
+          { sym: 'INFY', name: 'Infosys', price: 1924.10, chg: -0.38, unit: 'INR_DIRECT', seed: 2606 },
+          { sym: 'SBIN', name: 'State Bank of India', price: 842.60, chg: 1.45, unit: 'INR_DIRECT', seed: 2707 },
+          { sym: 'TATAMOTORS', name: 'Tata Motors', price: 788.90, chg: 1.72, unit: 'INR_DIRECT', seed: 2808 }
+        ],
+        us: [
+          { sym: 'NVDA', name: 'NVIDIA (Global Futures)', price: 142.80, chg: 2.42, unit: 'USD', seed: 3101 },
+          { sym: 'AMZN', name: 'Amazon (Global Futures)', price: 273.41, chg: -0.09, unit: 'USD', seed: 3202 },
+          { sym: 'AAPL', name: 'Apple (Global Futures)', price: 254.20, chg: 0.78, unit: 'USD', seed: 3303 },
+          { sym: 'TSLA', name: 'Tesla (Global Futures)', price: 428.60, chg: 3.15, unit: 'USD', seed: 3404 },
+          { sym: 'META', name: 'Meta Platforms', price: 618.40, chg: 1.24, unit: 'USD', seed: 3505 },
+          { sym: 'GOOGL', name: 'Alphabet', price: 196.10, chg: 0.95, unit: 'USD', seed: 3606 }
+        ]
+      };
+
+      const CONNECTORS = [
+        {
+          id: 'delta',
+          name: 'Delta Exchange India',
+          category: 'crypto',
+          tag: 'Crypto Futures & Options (INR)',
+          desc: 'Opens official Delta Exchange India externally in your browser/app.',
+          buildUrl: (sym, customRef) => customRef || `https://www.delta.exchange/app/futures/trade/${sym}/${sym}USD`
+        }
+      ];
+
+      const PS_INDICATORS = [
+        'EMA 20', 'EMA 50', 'RSI (14)', 'MACD', 'Bollinger', 'VWAP',
+        'SuperTrend', 'ADX (14)', 'Stoch %K', 'Vol / OBV', 'Chart Pattern', 'Candlestick'
+      ];
+
+      const SLOT_CONFIG = {
+        '1m-5m': { label: 'Quick Scalp', tf: '15m', hold: '1–5 mins', slMult: 0.8, tp1Mult: 1.4, tp2Mult: 2.2 },
+        '15m': { label: 'Fast Slot', tf: '15m', hold: '15–45 mins', slMult: 1.1, tp1Mult: 1.9, tp2Mult: 3.0 },
+        '1H': { label: 'Intraday', tf: '1H', hold: '1–4 hours', slMult: 1.4, tp1Mult: 2.4, tp2Mult: 3.8 },
+        '4H': { label: 'Swing Slot', tf: '4H', hold: '4–16 hours', slMult: 1.8, tp1Mult: 3.2, tp2Mult: 5.0 },
+        '1D': { label: 'Daily Trend', tf: '1D', hold: '1–5 days', slMult: 2.3, tp1Mult: 4.0, tp2Mult: 6.5 },
+        '1W+': { label: 'Long Hold', tf: '1D', hold: '1–4 weeks', slMult: 3.0, tp1Mult: 5.5, tp2Mult: 9.0 }
+      };
+
+      const state = {
+        activeTab: 'botai',
+        mkt: 'crypto',
+        sym: 'BTC',
+        tf: '15m',
+        slot: '1m-5m',
+        ind: { ema20: true, ema50: true, bb: false, vwap: true, sr: true },
+        agents: [
+          { id: 'ag1', name: 'Trend Pulse', style: 'EMA + VWAP Trend' },
+          { id: 'ag2', name: 'Breakout Pro', style: 'Pattern + Volume' },
+          { id: 'ag3', name: 'RSI Reversal', style: 'Mean Reversion' }
+        ],
+        activeAgentId: 'ag1',
+        psSelected: ['EMA 20', 'RSI (14)', 'MACD', 'VWAP'],
+        presets: [],
+        recentScans: [],
+        chat: [{ who: 'bot', text: 'Select any coin or stock, choose a Trade Time-Slot, or ask me about RSI, pattern, or stop-loss.' }],
+        customRefs: {},
+        soundOn: true,
+        streakDays: 1,
+        streakClaimed: false,
+        xp: 60,
+        level: 1,
+        candlesByKey: {}
+      };
+
+      try {
+        const savedRefs = localStorage.getItem('ap_botai_refs');
+        if (savedRefs) state.customRefs = JSON.parse(savedRefs);
+        const savedPresets = localStorage.getItem('ap_botai_presets');
+        if (savedPresets) state.presets = JSON.parse(savedPresets);
+      } catch (_) {}
+
+      // Audio + Confetti Dopamine Engine
+      let audioCtx = null;
+      let confettiParts = [];
+      let confettiRaf = null;
+      const LEVEL_NAMES = ['Chart Starter', 'Pattern Scout', 'Aurora Analyst', 'Gold Tactician', 'Aether Legend'];
+
+      function playFx(kind = 'tap') {
+        if (!state.soundOn) return;
+        try {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return;
+          if (!audioCtx) audioCtx = new Ctx();
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const now = audioCtx.currentTime;
+          if (kind === 'tap') {
+            const o = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            o.type = 'sine';
+            o.frequency.setValueAtTime(520, now);
+            o.frequency.exponentialRampToValueAtTime(780, now + 0.045);
+            g.gain.setValueAtTime(0.032, now);
+            g.gain.exponentialRampToValueAtTime(0.0001, now + 0.055);
+            o.connect(g); g.connect(audioCtx.destination);
+            o.start(now); o.stop(now + 0.06);
+          } else {
+            [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
+              const o = audioCtx.createOscillator();
+              const g = audioCtx.createGain();
+              o.type = 'triangle';
+              const t = now + idx * 0.055;
+              o.frequency.setValueAtTime(f, t);
+              g.gain.setValueAtTime(0.05, t);
+              g.gain.exponentialRampToValueAtTime(0.0001, t + 0.22);
+              o.connect(g); g.connect(audioCtx.destination);
+              o.start(t); o.stop(t + 0.24);
+            });
+          }
+        } catch (_) {}
+      }
+
+      function fireBurst(count = 26) {
+        const canvas = document.getElementById('apDopamineCanvas');
+        if (!canvas) return;
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = window.innerWidth * dpr;
+        canvas.height = window.innerHeight * dpr;
+        const ctx = canvas.getContext('2d');
+        ctx.scale(dpr, dpr);
+        const palette = ['#2EF2B8', '#F5C26B', '#F4F6FB', '#5CE6C0'];
+        const cx = window.innerWidth / 2;
+        const cy = Math.min(220, window.innerHeight * 0.28);
+        for (let i = 0; i < count; i++) {
+          const ang = Math.random() * Math.PI * 2;
+          const spd = 2.6 + Math.random() * 5.2;
+          confettiParts.push({
+            x: cx + (Math.random() - 0.5) * 50,
+            y: cy + (Math.random() - 0.5) * 20,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 2.3,
+            size: 3 + Math.random() * 4,
+            color: palette[i % palette.length],
+            alpha: 1,
+            rot: Math.random() * 6.28,
+            vrot: (Math.random() - 0.5) * 0.22
+          });
+        }
+        if (confettiRaf) cancelAnimationFrame(confettiRaf);
+        const loop = () => {
+          ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+          confettiParts = confettiParts.filter((p) => p.alpha > 0.03);
+          confettiParts.forEach((p) => {
+            p.x += p.vx; p.y += p.vy; p.vy += 0.16; p.vx *= 0.985; p.rot += p.vrot; p.alpha -= 0.019;
+            ctx.save();
+            ctx.globalAlpha = Math.max(0, p.alpha);
+            ctx.translate(p.x, p.y);
+            ctx.rotate(p.rot);
+            ctx.fillStyle = p.color;
+            ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.65);
+            ctx.restore();
+          });
+          if (confettiParts.length) confettiRaf = requestAnimationFrame(loop);
+          else { ctx.clearRect(0, 0, window.innerWidth, window.innerHeight); confettiRaf = null; }
+        };
+        confettiRaf = requestAnimationFrame(loop);
+      }
+
+      function addXp(pts = 10) {
+        state.xp += pts;
+        while (state.xp >= state.level * 200) {
+          state.xp -= state.level * 200;
+          state.level += 1;
+          fireBurst(40);
+          playFx('win');
+        }
+        const cap = state.level * 200;
+        const pct = Math.min(100, Math.round((state.xp / cap) * 100));
+        document.getElementById('xpLevelText').textContent = `Lv. ${state.level} • ${LEVEL_NAMES[Math.min(state.level - 1, LEVEL_NAMES.length - 1)]}`;
+        document.getElementById('xpBarFill').style.width = `${pct}%`;
+        document.getElementById('xpCountText').textContent = `${state.xp}/${cap} XP`;
+      }
+
+      function showToast(msg, tone = 'blue') {
+        const el = document.createElement('div');
+        const cls = tone === 'green' ? 'bg-[#2EF2B8] text-[#05130F]' : tone === 'red' ? 'bg-[#FF5C77] text-white' : 'bg-[#1D2234] text-[#F4F6FB] border border-white/15';
+        el.className = `pointer-events-auto px-3.5 py-2.5 rounded-2xl text-xs font-extrabold shadow-xl text-center transition-all ${cls}`;
+        el.textContent = msg;
+        document.getElementById('toastContainer').appendChild(el);
+        if (tone === 'green') { playFx('win'); fireBurst(22); }
+        setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 220); }, 2300);
+      }
+
+      function openModal(title, html) {
+        document.getElementById('actionModalTitle').textContent = title;
+        document.getElementById('actionModalBody').innerHTML = html;
+        const m = document.getElementById('actionModal');
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+      }
+      function closeModal() {
+        const m = document.getElementById('actionModal');
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+      }
+
+      function getAsset(sym = state.sym) {
+        for (const k of ['crypto', 'india', 'us']) {
+          const found = ASSETS[k].find((x) => x.sym === sym);
+          if (found) return { ...found, market: k };
+        }
+        return { ...ASSETS.crypto[0], market: 'crypto' };
+      }
+
+      function fmtAssetPrice(a, val = a.price) {
+        if (a.unit === 'INR') {
+          const inr = val * INR_RATE;
+          return '₹' + inr.toLocaleString('en-IN', { maximumFractionDigits: inr < 100 ? 2 : 0 });
+        }
+        if (a.unit === 'INR_DIRECT') {
+          return '₹' + val.toLocaleString('en-IN', { maximumFractionDigits: 2 });
+        }
+        return '$' + val.toLocaleString('en-US', { maximumFractionDigits: 2 });
+      }
+
+      function mulberry32(seed) {
+        return function () {
+          let t = (seed += 0x6d2b79f5);
+          t = Math.imul(t ^ (t >>> 15), t | 1);
+          t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      function getCandles(asset, tf) {
+        const key = `${asset.sym}_${tf}`;
+        if (state.candlesByKey[key]) return state.candlesByKey[key];
+        const rng = mulberry32(asset.seed + tf.length * 37);
+        const arr = [];
+        let p = asset.price * (0.94 + rng() * 0.08);
+        const vol = tf === '15m' ? 0.008 : tf === '1H' ? 0.013 : tf === '4H' ? 0.02 : 0.028;
+        for (let i = 0; i < 40; i++) {
+          const o = p;
+          const delta = (rng() - 0.475) * vol * o;
+          const c = i === 39 ? asset.price : Math.max(o * 0.85, o + delta);
+          const h = Math.max(o, c) * (1 + rng() * vol * 0.45);
+          const l = Math.min(o, c) * (1 - rng() * vol * 0.45);
+          arr.push({ o, h, l, c });
+          p = c;
+        }
+        state.candlesByKey[key] = arr;
+        return arr;
+      }
+
+      function analyze(asset, tf) {
+        const candles = getCandles(asset, tf);
+        const closes = candles.map((d) => d.c);
+        const last = closes[closes.length - 1];
+        const ema20 = closes.slice(-20).reduce((s, v) => s + v, 0) / Math.min(20, closes.length);
+        const ema50 = closes.reduce((s, v) => s + v, 0) / closes.length;
+        let gains = 0, losses = 0;
+        for (let i = Math.max(1, closes.length - 14); i < closes.length; i++) {
+          const d = closes[i] - closes[i - 1];
+          if (d >= 0) gains += d; else losses -= d;
+        }
+        const rs = gains / Math.max(1e-9, losses);
+        const rsi = 100 - 100 / (1 + rs);
+        const atr = candles.slice(-14).reduce((s, d) => s + (d.h - d.l), 0) / 14;
+        let score = 50;
+        if (last > ema20) score += 12; else score -= 12;
+        if (ema20 > ema50) score += 10; else score -= 10;
+        if (asset.chg > 0) score += 8; else score -= 8;
+        if (rsi > 52 && rsi < 72) score += 8; else if (rsi < 48 && rsi > 28) score -= 8;
+        const conf = Math.max(54, Math.min(93, Math.round(score >= 50 ? score : 100 - score)));
+        const dir = score >= 54 ? 'Bullish' : score <= 46 ? 'Bearish' : 'Neutral';
+        const patterns = dir === 'Bullish'
+          ? ['Bullish Flag', 'Resistance Breakout', 'Ascending Triangle', 'Higher-Low Rebound']
+          : dir === 'Bearish'
+          ? ['Bearish Engulfing', 'Support Breakdown', 'Descending Wedge']
+          : ['Tight Consolidation', 'Inside Bar Squeeze'];
+        const pattern = patterns[asset.seed % patterns.length];
+        return { asset, candles, price: last, ema20, ema50, rsi, atr, dir, conf, pattern };
+      }
+
+      function drawChart(a) {
+        const canvas = document.getElementById('botaiCanvas');
+        const wrap = document.getElementById('chartWrap');
+        if (!canvas || !wrap) return;
+        const w = Math.max(260, wrap.clientWidth || 360);
+        const h = wrap.clientHeight || 208;
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = w * dpr;
+        canvas.height = h * dpr;
+        const ctx = canvas.getContext('2d');
+        ctx.scale(dpr, dpr);
+
+        ctx.fillStyle = '#0B0D14';
+        ctx.fillRect(0, 0, w, h);
+
+        const padL = 8, padR = 56, padT = 14, padB = 18;
+        const plotW = w - padL - padR;
+        const plotH = h - padT - padB;
+        let hi = -Infinity, lo = Infinity;
+        a.candles.forEach((d) => { if (d.h > hi) hi = d.h; if (d.l < lo) lo = d.l; });
+        const pad = (hi - lo) * 0.12 || a.price * 0.01;
+        hi += pad; lo -= pad;
+        const yOf = (v) => padT + ((hi - v) / Math.max(1e-9, hi - lo)) * plotH;
+
+        ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+        ctx.lineWidth = 1;
+        for (let i = 0; i <= 3; i++) {
+          const y = padT + (plotH / 3) * i;
+          ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+          const val = hi - ((hi - lo) / 3) * i;
+          ctx.fillStyle = '#64708A';
+          ctx.font = '10px JetBrains Mono, monospace';
+          ctx.fillText(val > 100 ? val.toFixed(0) : val.toFixed(2), w - padR + 4, y + 3);
+        }
+
+        const step = plotW / a.candles.length;
+        const cw = Math.max(3, step * 0.6);
+        a.candles.forEach((d, idx) => {
+          const x = padL + idx * step + step / 2;
+          const up = d.c >= d.o;
+          ctx.strokeStyle = up ? '#2EF2B8' : '#FF5C77';
+          ctx.fillStyle = up ? '#2EF2B8' : '#FF5C77';
+          ctx.beginPath(); ctx.moveTo(x, yOf(d.h)); ctx.lineTo(x, yOf(d.l)); ctx.stroke();
+          const top = yOf(Math.max(d.o, d.c));
+          const bot = yOf(Math.min(d.o, d.c));
+          ctx.fillRect(x - cw / 2, top, cw, Math.max(1.5, bot - top));
+        });
+
+        const drawLine = (vals, color, dash = []) => {
+          ctx.save();
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 1.5;
+          ctx.setLineDash(dash);
+          ctx.beginPath();
+          vals.forEach((v, i) => {
+            const x = padL + i * step + step / 2;
+            const y = yOf(v);
+            if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          });
+          ctx.stroke();
+          ctx.restore();
+        };
+
+        const closes = a.candles.map((d) => d.c);
+        if (state.ind.ema20) {
+          const e20 = closes.map((_, i) => closes.slice(Math.max(0, i - 6), i + 1).reduce((s, v) => s + v, 0) / Math.min(i + 1, 7));
+          drawLine(e20, '#38BDF8');
+        }
+        if (state.ind.ema50) {
+          const e50 = closes.map((_, i) => closes.slice(Math.max(0, i - 14), i + 1).reduce((s, v) => s + v, 0) / Math.min(i + 1, 15));
+          drawLine(e50, '#F5C26B');
+        }
+        if (state.ind.vwap) {
+          const vw = closes.map((_, i) => closes.slice(0, i + 1).reduce((s, v) => s + v, 0) / (i + 1));
+          drawLine(vw, '#2EF2B8', [4, 3]);
+        }
+        if (state.ind.bb) {
+          const upper = closes.map((v) => v + a.atr * 1.15);
+          const lower = closes.map((v) => v - a.atr * 1.15);
+          drawLine(upper, 'rgba(192,132,252,0.75)', [3, 3]);
+          drawLine(lower, 'rgba(192,132,252,0.75)', [3, 3]);
+        }
+        if (state.ind.sr) {
+          const resY = yOf(hi - pad * 0.6);
+          const supY = yOf(lo + pad * 0.6);
+          ctx.save();
+          ctx.setLineDash([5, 4]);
+          ctx.strokeStyle = 'rgba(255,92,119,0.6)';
+          ctx.beginPath(); ctx.moveTo(padL, resY); ctx.lineTo(w - padR, resY); ctx.stroke();
+          ctx.strokeStyle = 'rgba(46,242,184,0.6)';
+          ctx.beginPath(); ctx.moveTo(padL, supY); ctx.lineTo(w - padR, supY); ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      function launchConnector(connId) {
+        const conn = CONNECTORS.find((c) => c.id === connId);
+        if (!conn) return;
+        const url = conn.buildUrl(state.sym, (state.customRefs[conn.id] || '').trim());
+        playFx('tap');
+        addXp(10);
+        window.open(url, '_blank', 'noopener,noreferrer');
+        showToast(`Opening ${conn.name} externally for ${state.sym} ↗`, 'blue');
+      }
+
+      function populateAssets() {
+        const sel = document.getElementById('assetSelect');
+        const list = ASSETS[state.mkt] || ASSETS.crypto;
+        sel.innerHTML = list.map((x) => `<option value="${x.sym}">${x.sym} — ${x.name}</option>`).join('');
+        if (!list.some((x) => x.sym === state.sym)) state.sym = list[0].sym;
+        sel.value = state.sym;
+      }
+
+      function renderAgents() {
+        document.getElementById('agentsBar').innerHTML = state.agents.map((ag) => {
+          const act = ag.id === state.activeAgentId;
+          return `<button data-ag="${ag.id}" type="button" class="ag-btn shrink-0 px-2.5 py-1 rounded-xl text-[10.5px] font-bold border ${
+            act ? 'bg-[#2EF2B8]/20 text-[#2EF2B8] border-[#2EF2B8]/60' : 'bg-[#181B29] text-[#93A0B8] border-white/10'
+          }">${ag.name}</button>`;
+        }).join('');
+      }
+
+      function renderPerfectSignal(a) {
+        document.getElementById('psSelectedCount').textContent = `${state.psSelected.length} selected`;
+        document.getElementById('psIndicatorsGrid').innerHTML = PS_INDICATORS.map((name) => {
+          const on = state.psSelected.includes(name);
+          return `<button data-psind="${name}" type="button" class="ps-ind-btn px-2 py-1 rounded-lg text-[10px] font-bold border ${
+            on ? 'bg-[#2EF2B8]/20 text-[#2EF2B8] border-[#2EF2B8]/55' : 'bg-[#181B29] text-[#93A0B8] border-white/10'
+          }">${name}</button>`;
+        }).join('');
+
+        const stratName = (document.getElementById('psStrategyInput').value || '').trim();
+        const customInd = (document.getElementById('psCustomIndInput').value || '').trim();
+        const isLongTerm = state.slot === '1D' || state.slot === '1W+' || a.dir === 'Bullish';
+        const verdict = (state.slot === '1D' || state.slot === '1W+') ? 'LONG TERM' : 'SHORT TERM';
+        const slotMeta = SLOT_CONFIG[state.slot];
+        const sl = a.dir === 'Bearish' ? a.price + a.atr * slotMeta.slMult : a.price - a.atr * slotMeta.slMult;
+        const tp = a.dir === 'Bearish' ? a.price - a.atr * slotMeta.tp1Mult : a.price + a.atr * slotMeta.tp1Mult;
+        const indSummary = customInd || (state.psSelected.length ? state.psSelected.join(', ') : 'Auto Live Chart Math');
+
+        document.getElementById('psResultCard').innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <div class="text-xs font-extrabold text-[#F4F6FB] truncate">${stratName || 'Auto Chart Strategy'} • ${a.asset.sym}</div>
+            <span class="px-2 py-0.5 rounded-full text-[9.5px] font-extrabold ${verdict === 'LONG TERM' ? 'bg-[#2EF2B8]/20 text-[#2EF2B8]' : 'bg-[#F5C26B]/20 text-[#F5C26B]'}">${verdict}</span>
+          </div>
+          <div class="text-[10.5px] text-[#93A0B8]">Rules: <span class="text-[#C3CEE2]">${indSummary}</span></div>
+          <div class="grid grid-cols-3 gap-1.5 mono text-[10.5px] text-center">
+            <div class="rounded-lg bg-[#151826] p-1.5"><div class="text-[9px] text-[#93A0B8]">Reference</div><div class="font-bold text-[#F4F6FB]">${fmtAssetPrice(a.asset, a.price)}</div></div>
+            <div class="rounded-lg bg-[#151826] p-1.5"><div class="text-[9px] text-[#FF5C77]">Risk Level</div><div class="font-bold text-[#FF5C77]">${fmtAssetPrice(a.asset, sl)}</div></div>
+            <div class="rounded-lg bg-[#151826] p-1.5"><div class="text-[9px] text-[#2EF2B8]">Zone Target</div><div class="font-bold text-[#2EF2B8]">${fmtAssetPrice(a.asset, tp)}</div></div>
+          </div>
+          <div class="text-[9.5px] text-[#64708A]">White-box indicator math for educational review—verify manually before trading.</div>
+        `;
+      }
+
+      function renderConnectorsTab() {
+        document.getElementById('connActiveSym').textContent = state.sym;
+        const cardHtml = (c) => {
+          const hasCustom = !!(state.customRefs[c.id] || '').trim();
+          return `
+            <div class="ap-card rounded-2xl p-3 flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-xs font-extrabold text-[#F4F6FB]">${c.name}</span>
+                  ${hasCustom ? '<span class="px-1.5 py-0.5 rounded-full bg-[#F5C26B]/20 text-[#F5C26B] text-[8.5px] font-bold">Ref Active</span>' : ''}
+                </div>
+                <div class="text-[10px] font-semibold text-[#2EF2B8] mt-0.5">${c.tag}</div>
+                <div class="text-[10px] text-[#93A0B8] mt-0.5">${c.desc}</div>
+              </div>
+              <button data-open-conn="${c.id}" type="button" class="open-conn-btn ap-cta-mint shrink-0 px-3 py-2 rounded-xl text-[11px] font-extrabold">
+                Open ↗
+              </button>
+            </div>`;
+        };
+        document.getElementById('cryptoConnectorsList').innerHTML = CONNECTORS.map(cardHtml).join('');
+      }
+
+      function renderSavedTab() {
+        document.getElementById('savedPresetsCount').textContent = `${state.presets.length} saved`;
+        document.getElementById('savedPresetsList').innerHTML = state.presets.length
+          ? state.presets.map((p, idx) => `
+            <div class="ap-card rounded-2xl p-3 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="text-xs font-extrabold text-[#F4F6FB] truncate">${p.name} (${p.sym})</div>
+                <div class="text-[10px] text-[#93A0B8] truncate">${p.indicators}</div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button data-load-preset="${idx}" type="button" class="load-preset-btn px-2.5 py-1 rounded-lg bg-[#2EF2B8]/20 text-[#2EF2B8] text-[10px] font-bold">Load</button>
+                <button data-del-preset="${idx}" type="button" class="del-preset-btn px-2 py-1 rounded-lg bg-white/10 text-[#93A0B8] text-[10px] font-bold">✕</button>
+              </div>
+            </div>`).join('')
+          : '<div class="ap-card rounded-2xl p-4 text-center text-xs text-[#93A0B8]">No saved presets yet. Save a strategy in Perfect Signal.</div>';
+
+        document.getElementById('recentScansCount').textContent = `${state.recentScans.length} scans`;
+        document.getElementById('recentScansList').innerHTML = state.recentScans.length
+          ? state.recentScans.slice(0, 8).map((s) => `
+            <button data-scan-sym="${s.sym}" data-scan-mkt="${s.mkt}" type="button" class="scan-item-btn w-full ap-card rounded-2xl p-3 flex items-center justify-between text-left">
+              <div>
+                <div class="text-xs font-extrabold text-[#F4F6FB]">${s.sym} • ${s.slotLabel}</div>
+                <div class="text-[10px] text-[#93A0B8]">${s.pattern} • ${s.time}</div>
+              </div>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${s.dir === 'Bullish' ? 'bg-[#2EF2B8]/15 text-[#2EF2B8]' : 'bg-[#FF5C77]/15 text-[#FF5C77]'}">${s.dir} ${s.conf}%</span>
+            </button>`).join('')
+          : '<div class="ap-card rounded-2xl p-4 text-center text-xs text-[#93A0B8]">Switch assets or run Perfect Signal to log scans here.</div>';
+      }
+
+      function renderChat() {
+        document.getElementById('chatFeed').innerHTML = state.chat.map((m) => `
+          <div class="px-2.5 py-1.5 rounded-xl text-[11px] ${m.who === 'user' ? 'bg-[#2EF2B8]/15 text-[#F4F6FB] ml-8 text-right' : 'bg-[#181B29] text-[#C3CEE2] mr-6'}">
+            ${m.text}
+          </div>`).join('');
+        const feed = document.getElementById('chatFeed');
+        feed.scrollTop = feed.scrollHeight;
+      }
+
+      function renderAll() {
+        const asset = getAsset(state.sym);
+        const a = analyze(asset, state.tf);
+        const slotMeta = SLOT_CONFIG[state.slot];
+
+        document.getElementById('liveAssetPrice').textContent = fmtAssetPrice(asset);
+        const chgEl = document.getElementById('liveAssetChg');
+        chgEl.textContent = `${asset.chg >= 0 ? '+' : ''}${asset.chg.toFixed(2)}%`;
+        chgEl.className = `text-[10.5px] font-bold mono ${asset.chg >= 0 ? 'text-[#2EF2B8]' : 'text-[#FF5C77]'}`;
+
+        document.getElementById('patternText').textContent = a.pattern;
+        document.getElementById('rsiText').textContent = a.rsi.toFixed(1);
+        const biasEl = document.getElementById('biasText');
+        biasEl.textContent = `${a.dir} (${a.conf}%)`;
+        biasEl.className = `font-sans ${a.dir === 'Bullish' ? 'text-[#2EF2B8]' : a.dir === 'Bearish' ? 'text-[#FF5C77]' : 'text-[#F5C26B]'}`;
+
+        const score01 = a.dir === 'Bullish' ? 0.5 + a.conf / 200 : a.dir === 'Bearish' ? 0.5 - a.conf / 200 : 0.5;
+        const deg = Math.max(-82, Math.min(82, score01 * 164 - 82));
+        document.getElementById('arcNeedle').style.transform = `rotate(${deg.toFixed(1)}deg)`;
+        const headEl = document.getElementById('arcHeadline');
+        headEl.textContent = `${a.dir.toUpperCase()} • ${a.conf}%`;
+        headEl.className = `text-sm font-extrabold mt-0.5 ${a.dir === 'Bullish' ? 'text-[#2EF2B8]' : a.dir === 'Bearish' ? 'text-[#FF5C77]' : 'text-[#F5C26B]'}`;
+
+        document.getElementById('slotWindowTag').textContent = `Hold: ${slotMeta.hold}`;
+        document.getElementById('slotSummaryTitle').textContent = `${slotMeta.label} Analysis • ${asset.sym}`;
+        const pill = document.getElementById('slotConfPill');
+        pill.textContent = `${a.dir} ${a.conf}%`;
+        pill.className = `px-2 py-0.5 rounded-full text-[10px] font-bold ${a.dir === 'Bullish' ? 'bg-[#2EF2B8]/15 text-[#2EF2B8]' : 'bg-[#FF5C77]/15 text-[#FF5C77]'}`;
+
+        const sl = a.dir === 'Bearish' ? a.price + a.atr * slotMeta.slMult : a.price - a.atr * slotMeta.slMult;
+        const tp1 = a.dir === 'Bearish' ? a.price - a.atr * slotMeta.tp1Mult : a.price + a.atr * slotMeta.tp1Mult;
+        const tp2 = a.dir === 'Bearish' ? a.price - a.atr * slotMeta.tp2Mult : a.price + a.atr * slotMeta.tp2Mult;
+        document.getElementById('slotLevelsGrid').innerHTML = `
+          <div class="rounded-xl bg-[#181B29] p-2"><div class="text-[9px] text-[#FF5C77]">Risk Level</div><div class="font-bold text-[#FF5C77] mt-0.5">${fmtAssetPrice(asset, sl)}</div></div>
+          <div class="rounded-xl bg-[#181B29] p-2"><div class="text-[9px] text-[#2EF2B8]">Zone 1</div><div class="font-bold text-[#2EF2B8] mt-0.5">${fmtAssetPrice(asset, tp1)}</div></div>
+          <div class="rounded-xl bg-[#181B29] p-2"><div class="text-[9px] text-[#F5C26B]">Zone 2</div><div class="font-bold text-[#F5C26B] mt-0.5">${fmtAssetPrice(asset, tp2)}</div></div>
+        `;
+        document.getElementById('slotNoteText').textContent =
+          `Detected ${a.pattern} with RSI(14) at ${a.rsi.toFixed(1)}. Price is ${a.price >= a.ema20 ? 'above' : 'below'} EMA 20 for the ${slotMeta.label} (${slotMeta.hold}) window.`;
+
+        // Delta Exchange India simple external redirect connector
+        document.getElementById('quickConnectorsRow').innerHTML = CONNECTORS.map((c) => `
+          <button data-open-conn="${c.id}" type="button" class="open-conn-btn w-full py-2.5 px-3 rounded-xl bg-[#181B29] border border-[#2EF2B8]/50 hover:border-[#2EF2B8] text-[#2EF2B8] text-xs font-extrabold">
+            Open ${c.name} ↗
+          </button>`).join('');
+
+        document.querySelectorAll('.ind-btn').forEach((b) => {
+          b.style.opacity = state.ind[b.dataset.ind] ? '1' : '0.35';
+        });
+
+        renderAgents();
+        renderPerfectSignal(a);
+        renderConnectorsTab();
+        renderSavedTab();
+        renderChat();
+        requestAnimationFrame(() => drawChart(a));
+      }
+
+      function switchTab(tab) {
+        state.activeTab = tab;
+        playFx('tap');
+        document.querySelectorAll('.tab-view').forEach((v) => v.classList.add('hidden'));
+        document.getElementById(`tab-${tab}`).classList.remove('hidden');
+        document.querySelectorAll('.bnav-btn').forEach((b) => {
+          const act = b.dataset.tab === tab;
+          if (b.dataset.tab === 'botai') {
+            b.className = `bnav-btn bnav-orb-btn relative flex flex-col items-center -mt-4 ${act ? 'scale-105' : 'opacity-90'}`;
+          } else {
+            b.className = `bnav-btn flex flex-col items-center gap-0.5 ${act ? 'text-[#2EF2B8] font-bold' : 'text-[#93A0B8] font-medium'}`;
+          }
+        });
+        if (tab === 'botai') renderAll();
+      }
+
+      function openReferralManager() {
+        playFx('tap');
+        openModal('Your Referral / Affiliate Links', `
+          <p class="text-[11px] text-[#93A0B8] leading-relaxed">Paste your official referral URL for any platform below. When blank, AetherPulse opens the standard official website/app link.</p>
+          <div class="space-y-2.5">
+            ${CONNECTORS.map((c) => `
+              <div>
+                <label class="block text-[10px] font-bold text-[#F5C26B] mb-1">${c.name} Referral URL</label>
+                <input data-ref-id="${c.id}" type="url" value="${(state.customRefs[c.id] || '').replace(/"/g, '&quot;')}" placeholder="https://..." class="ref-url-input w-full bg-[#181B29] border border-white/10 rounded-xl px-3 py-2 text-xs text-[#F4F6FB] focus:outline-none focus:border-[#2EF2B8]" />
+              </div>`).join('')}
+          </div>
+          <button id="saveRefsBtn" type="button" class="ap-cta-mint w-full py-2.5 rounded-xl font-extrabold text-xs">Save Referral Links</button>
+        `);
+        document.getElementById('saveRefsBtn').addEventListener('click', () => {
+          document.querySelectorAll('.ref-url-input').forEach((inp) => {
+            state.customRefs[inp.dataset.refId] = inp.value.trim();
+          });
+          try { localStorage.setItem('ap_botai_refs', JSON.stringify(state.customRefs)); } catch (_) {}
+          closeModal();
+          renderConnectorsTab();
+          showToast('Referral redirect links saved!', 'green');
+        });
+      }
+
+      function openShareModal() {
+        playFx('tap');
+        const asset = getAsset(state.sym);
+        const a = analyze(asset, state.tf);
+        const slotMeta = SLOT_CONFIG[state.slot];
+        openModal('Share BOTAI Scan Card', `
+          <div class="rounded-2xl p-4 border border-[#F5C26B]/40 bg-gradient-to-br from-[#161B2B] via-[#0E111B] to-[#0B1C1B] space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold">Aether<span class="text-[#2EF2B8]">BOTAI</span></span>
+              <span class="px-2 py-0.5 rounded-full bg-[#F5C26B]/20 text-[#F5C26B] text-[9.5px] font-extrabold">🔥 Day ${state.streakDays} Streak</span>
+            </div>
+            <div class="text-center py-1">
+              <div class="text-[10px] uppercase tracking-widest text-[#93A0B8]">${slotMeta.label} • ${asset.sym}</div>
+              <div class="text-xl font-extrabold mono text-[#F4F6FB] mt-0.5">${fmtAssetPrice(asset)}</div>
+              <div class="text-xs font-extrabold mt-0.5 ${a.dir === 'Bullish' ? 'text-[#2EF2B8]' : 'text-[#FF5C77]'}">${a.dir.toUpperCase()} • ${a.conf}% (${a.pattern})</div>
+            </div>
+            <div class="text-[9.5px] text-center text-[#93A0B8] pt-1 border-t border-white/10">White-Box Technical Analysis • Educational Only</div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="copyShareBtn" type="button" class="ap-cta-mint py-2.5 rounded-xl font-extrabold text-xs">Copy Caption</button>
+            <button id="dlShareBtn" type="button" class="py-2.5 rounded-xl bg-[#1C2133] border border-[#F5C26B]/45 text-[#F5C26B] font-extrabold text-xs">Download PNG</button>
+          </div>
+        `);
+        document.getElementById('copyShareBtn').addEventListener('click', () => {
+          const text = `Scanned ${asset.sym} (${slotMeta.label}) on AetherBOTAI ⚡\nPattern: ${a.pattern} • Score: ${a.dir} ${a.conf}%\nEducational chart analysis only. Crypto products and NFTs are unregulated and can be highly risky.`;
+          try {
+            if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text);
+            else { const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
+          } catch (_) {}
+          showToast('Share caption copied!', 'green');
+        });
+        document.getElementById('dlShareBtn').addEventListener('click', () => {
+          const c = document.createElement('canvas');
+          c.width = 1080; c.height = 1080;
+          const ctx = c.getContext('2d');
+          const bg = ctx.createLinearGradient(0, 0, 1080, 1080);
+          bg.addColorStop(0, '#161B2B'); bg.addColorStop(0.55, '#090A0F'); bg.addColorStop(1, '#0B2220');
+          ctx.fillStyle = bg; ctx.fillRect(0, 0, 1080, 1080);
+          ctx.strokeStyle = 'rgba(245,194,107,0.55)'; ctx.lineWidth = 6; ctx.strokeRect(48, 48, 984, 984);
+          ctx.fillStyle = '#F4F6FB'; ctx.font = '800 54px Inter, sans-serif'; ctx.fillText('AetherBOTAI', 96, 150);
+          ctx.fillStyle = '#F5C26B'; ctx.font = '700 32px Inter, sans-serif'; ctx.fillText(`${slotMeta.label} • ${asset.sym}`, 96, 230);
+          ctx.fillStyle = '#F4F6FB'; ctx.font = '800 96px monospace'; ctx.fillText(fmtAssetPrice(asset), 96, 460);
+          ctx.fillStyle = a.dir === 'Bullish' ? '#2EF2B8' : '#FF5C77'; ctx.font = '800 44px Inter, sans-serif'; ctx.fillText(`${a.dir.toUpperCase()} • ${a.conf}% (${a.pattern})`, 96, 560);
+          ctx.fillStyle = '#93A0B8'; ctx.font = '600 26px Inter, sans-serif'; ctx.fillText('Educational white-box chart analysis • Not financial advice', 96, 940);
+          const link = document.createElement('a');
+          link.href = c.toDataURL('image/png');
+          link.download = `AetherBOTAI_${asset.sym}.png`;
+          link.click();
+          showToast('BOTAI Share Card PNG downloaded!', 'green');
+        });
+      }
+
+      // Event Listeners
+      document.getElementById('closeActionModalBtn').addEventListener('click', closeModal);
+      document.getElementById('actionModal').addEventListener('click', (e) => { if (e.target.id === 'actionModal') closeModal(); });
+      document.getElementById('openRefConfigBtn').addEventListener('click', openReferralManager);
+      document.getElementById('connEditLinksBtn').addEventListener('click', openReferralManager);
+      document.getElementById('openShareCardBtn').addEventListener('click', openShareModal);
+
+      document.getElementById('toggleSoundBtn').addEventListener('click', () => {
+        state.soundOn = !state.soundOn;
+        document.getElementById('soundOnIcon').classList.toggle('hidden', !state.soundOn);
+        document.getElementById('soundOffIcon').classList.toggle('hidden', state.soundOn);
+        if (state.soundOn) playFx('tap');
+        showToast(state.soundOn ? 'Sound FX enabled' : 'Sound FX muted', 'blue');
+      });
+
+      document.getElementById('claimDailyStreakBtn').addEventListener('click', () => {
+        if (state.streakClaimed) {
+          playFx('tap');
+          showToast(`Day ${state.streakDays} Streak active!`, 'blue');
+          return;
+        }
+        state.streakClaimed = true;
+        state.streakDays += 1;
+        document.getElementById('streakLabel').textContent = `Day ${state.streakDays} Streak Active`;
+        document.getElementById('streakCta').textContent = '✓ +40 XP';
+        addXp(40);
+        showToast('🔥 +40 Analyst XP claimed!', 'green');
+      });
+
+      document.querySelectorAll('.bnav-btn').forEach((b) => {
+        b.addEventListener('click', () => switchTab(b.dataset.tab));
+      });
+
+      document.querySelectorAll('.mkt-tab-btn').forEach((b) => {
+        b.addEventListener('click', () => {
+          playFx('tap');
+          state.mkt = b.dataset.mkt;
+          document.querySelectorAll('.mkt-tab-btn').forEach((x) => {
+            x.className = x === b
+              ? 'mkt-tab-btn py-1.5 rounded-xl bg-[#2EF2B8] text-[#05130F]'
+              : 'mkt-tab-btn py-1.5 rounded-xl bg-[#181B29] text-[#93A0B8] border border-white/10';
+          });
+          populateAssets();
+          renderAll();
+        });
+      });
+
+      document.getElementById('assetSelect').addEventListener('change', (e) => {
+        playFx('tap');
+        state.sym = e.target.value;
+        const a = analyze(getAsset(state.sym), state.tf);
+        state.recentScans.unshift({ sym: state.sym, mkt: state.mkt, slotLabel: SLOT_CONFIG[state.slot].label, pattern: a.pattern, dir: a.dir, conf: a.conf, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) });
+        addXp(8);
+        renderAll();
+      });
+
+      document.querySelectorAll('.tf-btn').forEach((b) => {
+        b.addEventListener('click', () => {
+          playFx('tap');
+          state.tf = b.dataset.tf;
+          document.querySelectorAll('.tf-btn').forEach((x) => {
+            x.className = x === b
+              ? 'tf-btn px-2 py-1 rounded-lg bg-[#2EF2B8] text-[#05130F] text-[10.5px] font-extrabold'
+              : 'tf-btn px-2 py-1 rounded-lg bg-[#181B29] text-[#93A0B8] text-[10.5px] font-semibold';
+          });
+          renderAll();
+        });
+      });
+
+      document.querySelectorAll('.ind-btn').forEach((b) => {
+        b.addEventListener('click', () => {
+          playFx('tap');
+          state.ind[b.dataset.ind] = !state.ind[b.dataset.ind];
+          renderAll();
+        });
+      });
+
+      document.getElementById('aiAutoIndBtn').addEventListener('click', () => {
+        state.ind = { ema20: true, ema50: true, bb: true, vwap: true, sr: true };
+        addXp(10);
+        renderAll();
+        showToast('All 5 chart overlays activated!', 'green');
+      });
+
+      document.getElementById('slotBar').addEventListener('click', (e) => {
+        const b = e.target.closest('.slot-btn');
+        if (!b) return;
+        playFx('tap');
+        state.slot = b.dataset.slot;
+        state.tf = SLOT_CONFIG[state.slot].tf;
+        document.querySelectorAll('.slot-btn').forEach((x) => x.classList.toggle('active-bcat', x === b));
+        document.querySelectorAll('.tf-btn').forEach((x) => {
+          x.className = x.dataset.tf === state.tf
+            ? 'tf-btn px-2 py-1 rounded-lg bg-[#2EF2B8] text-[#05130F] text-[10.5px] font-extrabold'
+            : 'tf-btn px-2 py-1 rounded-lg bg-[#181B29] text-[#93A0B8] text-[10.5px] font-semibold';
+        });
+        addXp(5);
+        renderAll();
+      });
+
+      document.getElementById('agentsBar').addEventListener('click', (e) => {
+        const b = e.target.closest('.ag-btn');
+        if (!b) return;
+        playFx('tap');
+        state.activeAgentId = b.dataset.ag;
+        renderAll();
+      });
+
+      document.getElementById('addAgentBtn').addEventListener('click', () => {
+        playFx('tap');
+        openModal('Create Custom AI Agent', `
+          <input id="newAgentName" type="text" placeholder="Agent Name (e.g., Scalp Sniper)" class="w-full bg-[#181B29] border border-white/10 rounded-xl px-3 py-2 text-xs text-[#F4F6FB]" />
+          <input id="newAgentStyle" type="text" placeholder="Focus (e.g., VWAP + RSI Breakout)" class="w-full bg-[#181B29] border border-white/10 rounded-xl px-3 py-2 text-xs text-[#F4F6FB]" />
+          <button id="saveAgentBtn" type="button" class="ap-cta-mint w-full py-2.5 rounded-xl font-extrabold text-xs">Add Agent</button>
+        `);
+        document.getElementById('saveAgentBtn').addEventListener('click', () => {
+          const name = (document.getElementById('newAgentName').value || '').trim() || 'Custom Agent';
+          const style = (document.getElementById('newAgentStyle').value || '').trim() || 'Custom Rules';
+          const id = 'ag_' + Date.now();
+          state.agents.push({ id, name, style });
+          state.activeAgentId = id;
+          closeModal();
+          renderAll();
+          showToast(`Agent "${name}" added!`, 'green');
+        });
+      });
+
+      function answerBotQuestion(q) {
+        const asset = getAsset(state.sym);
+        const a = analyze(asset, state.tf);
+        const slotMeta = SLOT_CONFIG[state.slot];
+        const low = q.toLowerCase();
+        let ans = `${asset.sym} shows ${a.pattern} (${a.dir} ${a.conf}%) with RSI(14) at ${a.rsi.toFixed(1)}.`;
+        if (low.includes('sl') || low.includes('stop')) {
+          const sl = a.dir === 'Bearish' ? a.price + a.atr * slotMeta.slMult : a.price - a.atr * slotMeta.slMult;
+          ans = `For ${slotMeta.label}, ATR-based risk reference sits near ${fmtAssetPrice(asset, sl)}. Verify manually before placing orders.`;
+        } else if (low.includes('rsi')) {
+          ans = `RSI(14) is ${a.rsi.toFixed(1)} — ${a.rsi > 70 ? 'overbought zone' : a.rsi < 30 ? 'oversold zone' : 'neutral/healthy momentum zone'}.`;
+        } else if (low.includes('pattern')) {
+          ans = `BOTAI flags a ${a.pattern} structure on the ${state.tf} chart with price ${a.price >= a.ema20 ? 'holding above' : 'trading below'} EMA 20.`;
+        }
+        state.chat.push({ who: 'user', text: q });
+        state.chat.push({ who: 'bot', text: ans });
+        renderChat();
+      }
+
+      document.querySelectorAll('.q-chip').forEach((b) => {
+        b.addEventListener('click', () => { playFx('tap'); answerBotQuestion(b.dataset.q); });
+      });
+      document.getElementById('chatForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const inp = document.getElementById('chatInput');
+        const q = inp.value.trim();
+        if (!q) return;
+        inp.value = '';
+        playFx('tap');
+        answerBotQuestion(q);
+      });
+
+      document.getElementById('psIndicatorsGrid').addEventListener('click', (e) => {
+        const b = e.target.closest('.ps-ind-btn');
+        if (!b) return;
+        playFx('tap');
+        const name = b.dataset.psind;
+        if (state.psSelected.includes(name)) state.psSelected = state.psSelected.filter((x) => x !== name);
+        else state.psSelected.push(name);
+        renderAll();
+      });
+
+      document.getElementById('psClearBtn').addEventListener('click', () => {
+        playFx('tap');
+        document.getElementById('psStrategyInput').value = '';
+        document.getElementById('psCustomIndInput').value = '';
+        state.psSelected = [];
+        renderAll();
+        showToast('Cleared Perfect Signal inputs', 'blue');
+      });
+
+      document.getElementById('psRunBtn').addEventListener('click', () => {
+        const a = analyze(getAsset(state.sym), state.tf);
+        state.recentScans.unshift({ sym: state.sym, mkt: state.mkt, slotLabel: SLOT_CONFIG[state.slot].label, pattern: a.pattern, dir: a.dir, conf: a.conf, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) });
+        addXp(20);
+        renderAll();
+        showToast(`Perfect Signal updated for ${state.sym}!`, 'green');
+      });
+
+      document.getElementById('psSaveBtn').addEventListener('click', () => {
+        const name = (document.getElementById('psStrategyInput').value || '').trim() || `My ${state.sym} Strategy`;
+        const ind = (document.getElementById('psCustomIndInput').value || '').trim() || state.psSelected.join(', ') || 'Auto Chart Math';
+        state.presets.unshift({ name, sym: state.sym, mkt: state.mkt, indicators: ind });
+        try { localStorage.setItem('ap_botai_presets', JSON.stringify(state.presets)); } catch (_) {}
+        renderSavedTab();
+        showToast(`Saved "${name}" preset!`, 'green');
+      });
+
+      document.addEventListener('click', (e) => {
+        const connBtn = e.target.closest('.open-conn-btn');
+        if (connBtn) { launchConnector(connBtn.dataset.openConn); return; }
+
+        const lp = e.target.closest('.load-preset-btn');
+        if (lp) {
+          const p = state.presets[parseInt(lp.dataset.loadPreset, 10)];
+          if (p) {
+            state.mkt = p.mkt || 'crypto';
+            state.sym = p.sym;
+            populateAssets();
+            document.getElementById('psStrategyInput').value = p.name;
+            document.getElementById('psCustomIndInput').value = p.indicators;
+            switchTab('botai');
+            showToast(`Loaded "${p.name}"`, 'green');
+          }
+          return;
+        }
+
+        const dp = e.target.closest('.del-preset-btn');
+        if (dp) {
+          state.presets.splice(parseInt(dp.dataset.delPreset, 10), 1);
+          try { localStorage.setItem('ap_botai_presets', JSON.stringify(state.presets)); } catch (_) {}
+          renderSavedTab();
+          return;
+        }
+
+        const sc = e.target.closest('.scan-item-btn');
+        if (sc) {
+          state.mkt = sc.dataset.scanMkt || 'crypto';
+          state.sym = sc.dataset.scanSym;
+          populateAssets();
+          switchTab('botai');
+        }
+      });
+
+      window.addEventListener('load', () => {
+        populateAssets();
+        renderAll();
+      });
+      window.addEventListener('resize', () => {
+        if (state.activeTab === 'botai') drawChart(analyze(getAsset(state.sym), state.tf));
+      });
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
